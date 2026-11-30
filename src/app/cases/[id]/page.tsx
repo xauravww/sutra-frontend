@@ -265,6 +265,8 @@ export default function CaseDetailPage() {
   const [showSampleData, setShowSampleData] = useState(false);
   const [showRelatedCorpus, setShowRelatedCorpus] = useState(false);
   const [showAnalyzedDocs, setShowAnalyzedDocs] = useState(false);
+  const [docsDrawerOpen, setDocsDrawerOpen] = useState(false);
+  const [corpusDrawerOpen, setCorpusDrawerOpen] = useState(false);
   const [documentsOpen, setDocumentsOpen] = useState(true);
   const [expandedSampleCase, setExpandedSampleCase] = useState<number | null>(null);
   const [selectedSampleCase, setSelectedSampleCase] = useState<number | null>(null);
@@ -964,6 +966,33 @@ export default function CaseDetailPage() {
               </div>
             )}
           </div>
+          <div className="flex items-center gap-2 flex-none">
+            {hasDocs && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setDocsDrawerOpen(true)}
+                  className="inline-flex items-center gap-1.5 h-[42px] px-3.5 border border-sutra-line rounded-xl bg-white text-[13px] font-semibold text-sutra-ink hover:border-navy/40 hover:text-navy transition-colors cursor-pointer"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-4 h-4 text-navy">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                  </svg>
+                  Documents ({documents.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCorpusDrawerOpen(true)}
+                  className="inline-flex items-center gap-1.5 h-[42px] px-3.5 border border-sutra-line rounded-xl bg-white text-[13px] font-semibold text-sutra-ink hover:border-emerald-400 hover:text-emerald-700 transition-colors cursor-pointer"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-4 h-4 text-emerald-700">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
+                  </svg>
+                  Related Cases{visibleRelatedCorpusCases.length > 0 ? ` (${visibleRelatedCorpusCases.length})` : ""}
+                </button>
+              </>
+            )}
           <button
             onClick={handleDelete}
             disabled={deleting}
@@ -979,6 +1008,7 @@ export default function CaseDetailPage() {
               </svg>
             )}
           </button>
+          </div>
         </div>
 
         {/* Hidden multi-file picker */}
@@ -994,8 +1024,26 @@ export default function CaseDetailPage() {
           }}
         />
 
-        {/* Documents manager */}
-        <div className="bg-white border border-sutra-line rounded-2xl p-4 sm:p-5 mb-4 sm:mb-5">
+        {/* Documents manager: inline when no docs yet, slide-over drawer when docs exist */}
+        {(!hasDocs || docsDrawerOpen) && (
+        <div className={hasDocs ? "fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-[1px]" : ""} onClick={hasDocs ? () => setDocsDrawerOpen(false) : undefined}>
+        <div
+          className={hasDocs ? "w-full max-w-xl bg-white h-full overflow-y-auto shadow-2xl p-5 sm:p-6" : "bg-white border border-sutra-line rounded-2xl p-4 sm:p-5 mb-4 sm:mb-5"}
+          onClick={hasDocs ? (e) => e.stopPropagation() : undefined}
+        >
+          {hasDocs && (
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-sutra-line">
+              <h2 className="text-[16px] font-bold text-sutra-ink">Case Documents ({documents.length})</h2>
+              <button
+                type="button"
+                onClick={() => setDocsDrawerOpen(false)}
+                className="p-1.5 rounded-lg text-sutra-ink-3 hover:text-sutra-ink hover:bg-slate-100 cursor-pointer"
+                aria-label="Close documents drawer"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5"><path d="M18 6 6 18M6 6l12 12" /></svg>
+              </button>
+            </div>
+          )}
           <div className={`flex items-center justify-between gap-3 ${documentsOpen ? "mb-3" : "mb-0"}`}>
             <button
               type="button"
@@ -1238,14 +1286,90 @@ export default function CaseDetailPage() {
             </ul>
           )}
           </>}
+
+          {hasDocs && documents.some((d) => getDocumentAnalysisState(d) === "complete") && (
+            <div className="mt-5 pt-4 border-t border-sutra-line">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <h3 className="text-[13px] font-bold uppercase tracking-wider text-sutra-ink-3">
+                  Summarized documents ({documents.filter((d) => getDocumentAnalysisState(d) === "complete").length})
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowAnalyzedDocs((open) => !open)}
+                  className="inline-flex items-center gap-1 text-[12px] font-semibold text-sutra-ink-3 hover:text-sutra-ink px-2 py-1 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                  aria-expanded={showAnalyzedDocs}
+                >
+                  {showAnalyzedDocs ? "Hide" : "Show"}
+                </button>
+              </div>
+              {showAnalyzedDocs && (
+                <ul className="space-y-2.5">
+                  {documents
+                    .filter((d) => getDocumentAnalysisState(d) === "complete")
+                    .map((d) => (
+                      <li
+                        key={d.id}
+                        className="flex flex-col gap-2.5 border border-sutra-line rounded-xl p-3 bg-white"
+                      >
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="w-5 h-5 text-navy flex-none mt-0.5">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                            <polyline points="14 2 14 8 20 8" />
+                          </svg>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[13.5px] font-semibold text-sutra-ink truncate">{d.original_filename}</p>
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] text-sutra-ink-3 mt-0.5">
+                              <span>{formatBytes(d.file_size_bytes)}</span>
+                              {d.page_count ? <span>· {d.page_count}p</span> : null}
+                              <span className="inline-flex items-center gap-1 font-semibold text-green-700">
+                                <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
+                                Pages summarized
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-end gap-2 border-t border-sutra-line-2 pt-2">
+                          <button
+                            type="button"
+                            onClick={() => analyzeDocument(d)}
+                            disabled={isProcessing}
+                            className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-navy hover:text-navy-dark px-2.5 py-1.5 rounded-lg hover:bg-tint transition-colors cursor-pointer disabled:opacity-50"
+                          >
+                            Re-summarize Pages
+                          </button>
+                          <button
+                            onClick={() => openViewer(d)}
+                            className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-navy hover:text-navy-dark px-2.5 py-1.5 rounded-lg hover:bg-tint transition-colors cursor-pointer"
+                          >
+                            View
+                          </button>
+                          <button
+                            onClick={() => deleteDoc(d.id, d.original_filename)}
+                            disabled={deletingDocId === d.id}
+                            aria-label={`Delete ${d.original_filename}`}
+                            className="text-sutra-ink-3 hover:text-sutra-red p-1.5 rounded-lg hover:bg-red-50 transition-colors cursor-pointer disabled:opacity-50"
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-4 h-4">
+                              <polyline points="3 6 5 6 21 6" />
+                              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                              <path d="M10 11v6M14 11v6" />
+                            </svg>
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
+        </div>
+        )}
 
         {/* Analysis bar */}
-        {/* Analysis bar — always visible so the Run Case Analysis button is
-            never hidden; it is disabled with a tooltip until at least one
-            document has been analyzed. */}
-        {(
-          <div className="flex items-center gap-3 flex-wrap bg-white border border-sutra-line rounded-2xl px-4 sm:px-5 py-3.5 mb-5 sm:mb-6">
+        {/* Analysis bar — visible once at least one document is uploaded */}
+        {hasDocs && (
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 bg-white border border-sutra-line rounded-2xl px-4 sm:px-5 py-3.5 mb-5 sm:mb-6">
             <div className="flex items-center gap-2.5 min-w-0">
               <span
                 className={`w-2.5 h-2.5 rounded-full flex-none ${
@@ -1281,12 +1405,11 @@ export default function CaseDetailPage() {
                     ? "All documents are summarized. Generate the case summary to populate the sections below."
                     : !anyDocumentAnalyzed
                     ? "Summarize pages of at least one document first to enable case summary generation."
-                    : "Generates a summary from summarized documents only. You can run it again if you make changes to documents."}
+                    : `You have summarized ${documents.filter((d) => getDocumentAnalysisState(d) === "complete").length} of ${documents.length} document(s). Click "Generate Case Summary" to populate the sections below.`}
                 </p>
               </div>
             </div>
-            <span className="flex-1" />
-            <span className="relative inline-flex group">
+            <span className="relative inline-flex group flex-none self-end sm:self-center">
               <button
                 onClick={() => setAnalysisChoiceOpen(true)}
                 disabled={isProcessing || !anyDocumentAnalyzed}
@@ -1314,8 +1437,9 @@ export default function CaseDetailPage() {
           </div>
         )}
 
-        {hasDocs && (
-          <section className="bg-white border border-sutra-line rounded-2xl px-4 sm:px-5 py-4 mb-5 sm:mb-6" aria-labelledby="related-corpus-heading">
+        {hasDocs && corpusDrawerOpen && (
+          <div className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-[1px]" onClick={() => setCorpusDrawerOpen(false)}>
+          <section className="w-full max-w-xl bg-white h-full overflow-y-auto shadow-2xl p-5 sm:p-6" onClick={(e) => e.stopPropagation()} aria-labelledby="related-corpus-heading">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3 min-w-0">
                 <span className="w-9 h-9 rounded-[10px] bg-emerald-50 text-emerald-700 grid place-items-center flex-none" aria-hidden="true">
@@ -1331,28 +1455,15 @@ export default function CaseDetailPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setShowRelatedCorpus((open) => !open)}
-                className="inline-flex items-center gap-1 text-[12px] font-semibold text-sutra-ink-3 hover:text-sutra-ink px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer flex-none"
-                aria-expanded={showRelatedCorpus}
+                onClick={() => setCorpusDrawerOpen(false)}
+                className="p-1.5 rounded-lg text-sutra-ink-3 hover:text-sutra-ink hover:bg-slate-100 cursor-pointer flex-none"
+                aria-label="Close related cases drawer"
               >
-                {showRelatedCorpus ? "Hide" : "Show"}
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={`w-3.5 h-3.5 transition-transform ${showRelatedCorpus ? "rotate-180" : ""}`}
-                  aria-hidden="true"
-                >
-                  <path d="m6 9 6 6 6-6" />
-                </svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5"><path d="M18 6 6 18M6 6l12 12" /></svg>
               </button>
             </div>
 
-            {showRelatedCorpus && (
-              <div className="mt-3">
+            <div className="mt-4">
             {relatedCorpusLoading ? (
               <div className="space-y-2" aria-label="Finding related corpus cases">
                 {[1, 2].map((item) => <div key={item} className="h-[62px] rounded-xl bg-slate-50 border border-sutra-line animate-pulse" />)}
@@ -1409,117 +1520,9 @@ export default function CaseDetailPage() {
                 </div>
               ) : null
             )}
-              </div>
-            )}
-          </section>
-        )}
-
-        {documents.some((d) => getDocumentAnalysisState(d) === "complete") && (
-          <section className="bg-white border border-sutra-line rounded-2xl px-4 sm:px-5 py-4 mb-5 sm:mb-6" aria-labelledby="analyzed-docs-heading">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3 min-w-0">
-                <span className="w-9 h-9 rounded-[10px] bg-green-50 text-green-700 grid place-items-center flex-none" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                    <polyline points="14 2 14 8 20 8" />
-                    <path d="m9 15 2 2 4-4" />
-                  </svg>
-                </span>
-                <div className="min-w-0">
-                  <h2 id="analyzed-docs-heading" className="text-[15px] font-bold text-sutra-ink">
-                    Summarized documents ({documents.filter((d) => getDocumentAnalysisState(d) === "complete").length})
-                  </h2>
-                  <p className="text-[12.5px] text-sutra-ink-3 mt-0.5">Documents with completed page-by-page summaries.</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAnalyzedDocs((open) => !open)}
-                className="inline-flex items-center gap-1 text-[12px] font-semibold text-sutra-ink-3 hover:text-sutra-ink px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer flex-none"
-                aria-expanded={showAnalyzedDocs}
-              >
-                {showAnalyzedDocs ? "Hide" : "Show"}
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={`w-3.5 h-3.5 transition-transform ${showAnalyzedDocs ? "rotate-180" : ""}`}
-                  aria-hidden="true"
-                >
-                  <path d="m6 9 6 6 6-6" />
-                </svg>
-              </button>
             </div>
-
-            {showAnalyzedDocs && (
-              <ul className="mt-3 space-y-2.5">
-                {documents
-                  .filter((d) => getDocumentAnalysisState(d) === "complete")
-                  .map((d) => (
-                    <li
-                      key={d.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-sutra-line rounded-xl p-3 sm:px-3.5 sm:py-2.5 bg-white transition-colors"
-                    >
-                      <div className="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="w-5 h-5 text-navy flex-none mt-0.5 sm:mt-0">
-                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                          <polyline points="14 2 14 8 20 8" />
-                        </svg>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[13.5px] font-semibold text-sutra-ink truncate">
-                            {d.original_filename}
-                          </p>
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] text-sutra-ink-3 mt-0.5">
-                            <span>{formatBytes(d.file_size_bytes)}</span>
-                            {d.page_count ? <span>· {d.page_count}p</span> : null}
-                            <span className="inline-flex items-center gap-1 font-semibold text-green-700">
-                              <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
-                              Pages summarized
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 sm:gap-2.5 flex-none self-end sm:self-center border-t border-sutra-line-2 sm:border-t-0 pt-2 sm:pt-0 w-full sm:w-auto justify-end">
-                        <button
-                          type="button"
-                          onClick={() => analyzeDocument(d)}
-                          disabled={isProcessing}
-                          className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-navy hover:text-navy-dark px-2.5 py-1.5 min-h-[36px] rounded-lg hover:bg-tint transition-colors cursor-pointer flex-none disabled:opacity-50 disabled:cursor-default"
-                        >
-                          Re-summarize Pages
-                        </button>
-                        <button
-                          onClick={() => openViewer(d)}
-                          className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-navy hover:text-navy-dark px-2.5 py-1.5 min-h-[36px] rounded-lg hover:bg-tint transition-colors flex-none cursor-pointer"
-                        >
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
-                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-                            <circle cx="12" cy="12" r="3" />
-                          </svg>
-                          View
-                        </button>
-                        <button
-                          onClick={() => deleteDoc(d.id, d.original_filename)}
-                          disabled={deletingDocId === d.id}
-                          aria-label={`Delete ${d.original_filename}`}
-                          className="text-sutra-ink-3 hover:text-sutra-red p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg hover:bg-red-50 transition-colors cursor-pointer flex-none disabled:opacity-50"
-                        >
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-4 h-4">
-                            <polyline points="3 6 5 6 21 6" />
-                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                            <path d="M10 11v6M14 11v6" />
-                          </svg>
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-              </ul>
-            )}
           </section>
+          </div>
         )}
 
         {/* Quick access + tabs */}
@@ -1688,6 +1691,37 @@ export default function CaseDetailPage() {
                       : "Extracting this section from your documents."}{" "}
                     You can leave this page: the tabs update automatically.
                   </p>
+                </div>
+              ) : !isStructured ? (
+                <div className="relative overflow-hidden rounded-xl py-6 px-4">
+                  <div className="blur-[5px] select-none pointer-events-none opacity-60 space-y-4" aria-hidden="true">
+                    <div className="h-5 w-1/3 bg-slate-200 rounded" />
+                    <div className="space-y-2">
+                      <div className="h-3.5 w-full bg-slate-200 rounded" />
+                      <div className="h-3.5 w-11/12 bg-slate-200 rounded" />
+                      <div className="h-3.5 w-4/5 bg-slate-200 rounded" />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                      <div className="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                        <div className="h-3.5 w-1/2 bg-slate-200 rounded" />
+                        <div className="h-3 w-3/4 bg-slate-200 rounded" />
+                      </div>
+                      <div className="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                        <div className="h-3.5 w-2/5 bg-slate-200 rounded" />
+                        <div className="h-3 w-5/6 bg-slate-200 rounded" />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-white/60">
+                    <p className="text-[15px] font-bold text-sutra-ink">
+                      Generate the case summary first to view this section
+                    </p>
+                    <p className="text-[12.5px] text-sutra-ink-3 mt-1 max-w-[380px]">
+                      {anyDocumentAnalyzed
+                        ? "Click Generate Case Summary above to populate Case Brief, Parties, Witnesses, Evidence, Chronology, and Research."
+                        : "Summarize pages of at least one document in the Documents drawer first."}
+                    </p>
+                  </div>
                 </div>
               ) : (
                 <>
@@ -2061,7 +2095,7 @@ function PartiesTab({ data, highlightIndex }: { data: JudicialCaseDetail; highli
           <h3 className="text-[13px] font-bold uppercase tracking-widest text-sutra-ink-3 mb-3">Parties</h3>
           <div className="space-y-2">
             {parties.map((p: any, i: number) => (
-              <div key={i} data-item-idx={i} className={`flex items-start gap-3 py-3 border-b border-sutra-line-2 last:border-0 rounded-lg ${i === highlightIndex ? "flash-item" : ""}`}>
+              <div key={i} data-item-idx={i} className={`flex items-center gap-3 py-3 border-b border-sutra-line-2 last:border-0 rounded-lg ${i === highlightIndex ? "flash-item" : ""}`}>
                 <span className="flex-none w-8 h-8 rounded-full bg-tint-2 text-navy grid place-items-center font-bold text-[14px] border border-[#CFE0F0]">
                   {p.role?.[0] || "P"}
                 </span>
@@ -2080,7 +2114,7 @@ function PartiesTab({ data, highlightIndex }: { data: JudicialCaseDetail; highli
           <h3 className="text-[13px] font-bold uppercase tracking-widest text-sutra-ink-3 mb-3">Accused</h3>
           <div className="space-y-2">
             {accused.map((a: any, i: number) => (
-              <div key={i} data-item-idx={parties.length + i} className={`flex items-start gap-3 py-3 border-b border-sutra-line-2 last:border-0 rounded-lg ${parties.length + i === highlightIndex ? "flash-item" : ""}`}>
+              <div key={i} data-item-idx={parties.length + i} className={`flex items-center gap-3 py-3 border-b border-sutra-line-2 last:border-0 rounded-lg ${parties.length + i === highlightIndex ? "flash-item" : ""}`}>
                 <span className="flex-none w-8 h-8 rounded-full bg-red-50 text-red-700 grid place-items-center font-bold text-[14px] border border-red-200">
                   A
                 </span>
@@ -2105,7 +2139,7 @@ function WitnessesTab({ data, highlightIndex }: { data: JudicialCaseDetail; high
   return (
     <div className="space-y-2">
       {witnesses.map((w: any, i: number) => (
-        <div key={i} data-item-idx={i} className={`flex items-start gap-3 py-3 border-b border-sutra-line-2 last:border-0 rounded-lg ${i === highlightIndex ? "flash-item" : ""}`}>
+        <div key={i} data-item-idx={i} className={`flex items-center gap-3 py-3 border-b border-sutra-line-2 last:border-0 rounded-lg ${i === highlightIndex ? "flash-item" : ""}`}>
           <span className="flex-none w-8 h-8 rounded-full bg-tint text-navy grid place-items-center font-bold text-[14px] border border-tint-2">
             W
           </span>
@@ -2128,7 +2162,7 @@ function EvidenceTab({ data, highlightIndex }: { data: JudicialCaseDetail; highl
   return (
     <div className="space-y-2">
       {evidence.map((e: any, i: number) => (
-        <div key={i} data-item-idx={i} className={`flex items-start gap-3 py-3 border-b border-sutra-line-2 last:border-0 rounded-lg ${i === highlightIndex ? "flash-item" : ""}`}>
+        <div key={i} data-item-idx={i} className={`flex items-center gap-3 py-3 border-b border-sutra-line-2 last:border-0 rounded-lg ${i === highlightIndex ? "flash-item" : ""}`}>
           <span className="flex-none w-8 h-8 rounded-full bg-amber-bg text-amber-ink grid place-items-center font-bold text-[14px] border border-amber-200">
             E
           </span>
@@ -2370,7 +2404,7 @@ function PagesTab({
           </h3>
           <div className="space-y-2">
             {importantPages.map((p, i) => (
-              <div key={i} className="flex items-start gap-3 py-2.5 border-b border-sutra-line-2 last:border-0">
+              <div key={i} className="flex items-center gap-3 py-2.5 border-b border-sutra-line-2 last:border-0">
                 <span className="flex-none min-w-[44px] h-7 bg-amber-bg text-amber-ink border border-amber-200 rounded-[7px] grid place-items-center text-[12px] font-bold px-2">
                   p. {p.page}
                 </span>
@@ -2558,53 +2592,58 @@ function PoliceTab({ data }: { data: JudicialCaseDetail }) {
     );
   }
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-      <div>
-        <h3 className="text-[13px] font-bold uppercase tracking-widest text-sutra-ink-3 mb-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+      <div className="rounded-xl border border-sutra-line-2 bg-slate-50/50 p-4">
+        <h3 className="text-[12px] font-bold uppercase tracking-widest text-sutra-ink-3 mb-1.5">
           Police station
         </h3>
-        <div className="mb-4">
-          <b className="text-[15px]">{police.station || "Not recorded"}</b>
+        <div className="mb-4 pb-3 border-b border-sutra-line-2">
+          <span className={police.station ? "text-[15px] font-bold text-sutra-ink" : "text-[14px] text-sutra-ink-3 italic"}>
+            {police.station || "Not recorded"}
+          </span>
         </div>
-        <h3 className="text-[13px] font-bold uppercase tracking-widest text-sutra-ink-3 mb-3">
+        <h3 className="text-[12px] font-bold uppercase tracking-widest text-sutra-ink-3 mb-2">
           FIR details
         </h3>
-        <div className="space-y-2.5">
+        <div className="space-y-1.5">
           {[
             ["FIR No.", police.fir_number],
             ["Date", police.fir_date],
             ["Sections", police.sections],
           ].map(([label, value]) => (
-            <div key={label} className="flex items-baseline gap-2.5 py-1.5 border-b border-sutra-line-2 last:border-0">
-              <span className="text-sutra-ink-3 min-w-[90px] flex-none text-[14px]">{label}</span>
-              <b className="text-[14px]">{value || "Not recorded"}</b>
+            <div key={label} className="flex items-baseline justify-between gap-3 py-1.5 border-b border-sutra-line-2 last:border-0">
+              <span className="text-sutra-ink-3 flex-none text-[13.5px]">{label}</span>
+              <span className={value ? "text-[13.5px] font-semibold text-sutra-ink text-right" : "text-[13.5px] text-sutra-ink-3 italic text-right"}>
+                {value || "Not recorded"}
+              </span>
             </div>
           ))}
         </div>
       </div>
-      <div>
-        <h3 className="text-[13px] font-bold uppercase tracking-widest text-sutra-ink-3 mb-3">
+      <div className="rounded-xl border border-sutra-line-2 bg-slate-50/50 p-4">
+        <h3 className="text-[12px] font-bold uppercase tracking-widest text-sutra-ink-3 mb-1.5">
           Investigating Officer
         </h3>
-        <div className="mb-4">
-          <span className="block text-[11.5px] font-bold uppercase tracking-widest text-sutra-ink-3 mb-0.5">
-            IO
+        <div className="mb-4 pb-3 border-b border-sutra-line-2">
+          <span className={police.investigating_officer ? "text-[15px] font-bold text-sutra-ink" : "text-[14px] text-sutra-ink-3 italic"}>
+            {police.investigating_officer || "Not recorded"}
           </span>
-          <b className="text-[15px]">{police.investigating_officer || "Not recorded"}</b>
           {police.io_badge && (
-            <span className="text-[13.5px] text-sutra-ink-3 block">
+            <span className="text-[13px] text-sutra-ink-3 block mt-0.5">
               {police.io_badge}
             </span>
           )}
         </div>
-        <div className="space-y-2.5">
+        <div className="space-y-1.5">
           {[
             ["Contact", police.io_contact],
             ["Status", police.charge_sheet_status],
           ].map(([label, value]) => (
-            <div key={label} className="flex items-baseline gap-2.5 py-1.5 border-b border-sutra-line-2 last:border-0">
-              <span className="text-sutra-ink-3 min-w-[90px] flex-none text-[14px]">{label}</span>
-              <b className="text-[14px]">{value || "Not recorded"}</b>
+            <div key={label} className="flex items-baseline justify-between gap-3 py-1.5 border-b border-sutra-line-2 last:border-0">
+              <span className="text-sutra-ink-3 flex-none text-[13.5px]">{label}</span>
+              <span className={value ? "text-[13.5px] font-semibold text-sutra-ink text-right" : "text-[13.5px] text-sutra-ink-3 italic text-right"}>
+                {value || "Not recorded"}
+              </span>
             </div>
           ))}
         </div>
