@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Markdown from "react-markdown";
 import TopBar from "@/components/TopBar";
@@ -33,7 +33,7 @@ function localAssistant(content: string): ChatMessage {
   };
 }
 
-export default function NewChatPage() {
+function NewChatContent() {
   const { toast } = useNotify();
   const searchParams = useSearchParams();
   const initialSession = searchParams.get("session");
@@ -480,5 +480,13 @@ export default function NewChatPage() {
         </main>
       </div>
     </div>
+  );
+}
+
+export default function NewChatPage() {
+  return (
+    <Suspense>
+      <NewChatContent />
+    </Suspense>
   );
 }
