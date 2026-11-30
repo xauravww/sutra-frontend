@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import TopBar from "@/components/TopBar";
+import AppShell from "@/components/AppShell";
 import { useAuth } from "@/lib/auth-context";
 import { library } from "@/lib/library";
 import { ApiError } from "@/lib/api";
@@ -228,8 +228,7 @@ export default function LibraryPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-sutra-bg">
-      <TopBar />
+    <AppShell>
       <main className="max-w-[940px] mx-auto px-4 sm:px-6 py-2 sm:py-4">
         <div className="mb-5">
           <p className="text-[12px] font-bold uppercase tracking-widest text-navy mb-2">Knowledge base</p>
@@ -371,6 +370,6 @@ export default function LibraryPage() {
           )}
         </section>
       </main>
-    </div>
+    </AppShell>
   );
 }

@@ -307,6 +307,69 @@ export const aiChat = {
     return res.json();
   },
 
+  sendMessageStream: async (
+    sessionId: number,
+    content: string,
+    onChunk: (chunk: string) => void,
+    onDone?: (assistantMessage?: ChatMessage) => void,
+    pdf?: File
+  ) => {
+    const formData = new FormData();
+    formData.append("content", content);
+    if (pdf) formData.append("pdf", pdf);
+
+    const headers: Record<string, string> = {};
+    if (typeof window !== "undefined") {
+      const token = localStorage.getItem("accessToken");
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+    }
+
+    const res = await fetch(
+      `${BASE}/api/v1/ai-chat/sessions/${sessionId}/messages/stream`,
+      {
+        method: "POST",
+        headers,
+        body: formData,
+        credentials: "include",
+      }
+    );
+
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 401) handleUnauthorized();
+      throw new ApiError(res.status, body?.message ?? res.statusText, body);
+    }
+
+    const reader = res.body?.getReader();
+    if (!reader) return;
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n\n");
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith("data:")) continue;
+        try {
+          const evt = JSON.parse(trimmed.slice(5).trim());
+          if (evt.type === "chunk" && typeof evt.content === "string") {
+            onChunk(evt.content);
+          } else if (evt.type === "done") {
+            onDone?.(evt.assistantMessage);
+          } else if (evt.type === "error") {
+            throw new ApiError(500, evt.message || "AI stream error");
+          }
+        } catch (err) {
+          if (err instanceof ApiError) throw err;
+        }
+      }
+    }
+  },
+
   deleteSession: (sessionId: number) =>
     request(`/api/v1/ai-chat/sessions/${sessionId}`, { method: "DELETE" }),
 
