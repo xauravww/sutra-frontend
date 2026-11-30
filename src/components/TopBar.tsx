@@ -20,7 +20,7 @@ export default function TopBar() {
   const isCorpus = user?.role === "corpus_researcher" || user?.role === "corpus_curator";
 
   const home = isJudiciary
-    ? "/cases"
+    ? "/new-chat"
     : isPractitioner
       ? "/mediation"
       : isAdmin
@@ -140,17 +140,12 @@ export default function TopBar() {
         </Link>
 
         <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
-          {isJudiciary && (
-            <Link href="/cases" className="hidden sm:inline-block text-sm font-semibold text-sutra-ink-2 hover:text-navy px-3 py-2 rounded-lg transition-colors">
-              Cases
-            </Link>
-          )}
           {isPractitioner && !onMediationPage && (
             <Link href="/mediation" className="hidden sm:inline-block text-sm font-semibold text-sutra-ink-2 hover:text-navy px-3 py-2 rounded-lg transition-colors">
               Mediation
             </Link>
           )}
-          {(isJudiciary || isPractitioner) && (
+          {isPractitioner && (
             <Link href="/library" className="hidden sm:inline-block text-sm font-semibold text-sutra-ink-2 hover:text-navy px-3 py-2 rounded-lg transition-colors">
               Library
             </Link>
@@ -345,19 +340,6 @@ export default function TopBar() {
             </div>
           )}
 
-          {isJudiciary && (
-            <Link
-              href="/cases"
-              onClick={() => setMobileMenuOpen(false)}
-              className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${
-                pathname?.startsWith("/cases") ? "bg-tint text-navy font-bold" : "text-sutra-ink-2 hover:bg-tint/60 hover:text-navy"
-              }`}
-            >
-              <svg className="w-4 h-4 text-navy" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
-              Cases
-            </Link>
-          )}
-
           {isPractitioner && (
             <Link
               href="/mediation"
@@ -371,7 +353,7 @@ export default function TopBar() {
             </Link>
           )}
 
-          {(isJudiciary || isPractitioner) && (
+          {isPractitioner && (
             <Link
               href="/library"
               onClick={() => setMobileMenuOpen(false)}
