@@ -44,14 +44,19 @@ export default function AppSidebar({
 
   useEffect(() => {
     if (!user) return;
-    setLoadingHistory(true);
-    aiChat
-      .listSessions()
-      .then((r) => {
-        setSessions(r.data ?? []);
-      })
-      .catch(() => setSessions([]))
-      .finally(() => setLoadingHistory(false));
+    const load = () => {
+      setLoadingHistory(true);
+      aiChat
+        .listSessions()
+        .then((r) => {
+          setSessions(r.data ?? []);
+        })
+        .catch(() => setSessions([]))
+        .finally(() => setLoadingHistory(false));
+    };
+    load();
+    window.addEventListener("sutra:chat-updated", load);
+    return () => window.removeEventListener("sutra:chat-updated", load);
   }, [user, refreshKey]);
 
   if (!user) return null;

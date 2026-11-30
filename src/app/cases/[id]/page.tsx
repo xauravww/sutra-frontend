@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import TopBar from "@/components/TopBar";
 import { Spinner } from "@/components/ui/Button";
-import { judicialCases, ApiError, type JudicialCaseDetail, type JudicialDocument, type JudicialCaseCard } from "@/lib/api";
+import { judicialCases, aiChat, ApiError, type JudicialCaseDetail, type JudicialDocument, type JudicialCaseCard } from "@/lib/api";
 // Mirror of the backend's upload caps (tvsbackend/src/config/uploadLimits.config.ts)
 // so oversized or over-quota drops are stopped client-side with a clear message.
 const MAX_DOCS_PER_CASE = 20;
@@ -267,6 +267,22 @@ export default function CaseDetailPage() {
   const [showAnalyzedDocs, setShowAnalyzedDocs] = useState(false);
   const [docsDrawerOpen, setDocsDrawerOpen] = useState(false);
   const [corpusDrawerOpen, setCorpusDrawerOpen] = useState(false);
+  const [structuredCases, setStructuredCases] = useState<{ id: number; title: string }[]>([]);
+  const [chatTargetCaseId, setChatTargetCaseId] = useState<number | "none">(caseId);
+  const [generalChatSessionId, setGeneralChatSessionId] = useState<number | null>(null);
+  const [selectedCustomCardId, setSelectedCustomCardId] = useState<number | null>(null);
+  const [quickOrder, setQuickOrder] = useState<Tab[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const saved = JSON.parse(localStorage.getItem("sutra_quick_access_order") || "null");
+        if (Array.isArray(saved) && saved.length > 0) return saved;
+      } catch {
+        // Ignore invalid localStorage
+      }
+    }
+    return QUICK_ACCESS.map((q) => q.tab);
+  });
+  const [draggedTab, setDraggedTab] = useState<Tab | null>(null);
   const [documentsOpen, setDocumentsOpen] = useState(true);
   const [expandedSampleCase, setExpandedSampleCase] = useState<number | null>(null);
   const [selectedSampleCase, setSelectedSampleCase] = useState<number | null>(null);
@@ -318,6 +334,7 @@ export default function CaseDetailPage() {
   /* Select a tab and bring its panel into view — `nearest` leaves the page
      alone when the panel is already on screen. */
   const goToTab = (tab: Tab) => {
+    setSelectedCustomCardId(null);
     setActiveTab(tab);
     requestAnimationFrame(() => {
       tabPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -406,7 +423,7 @@ export default function CaseDetailPage() {
   useEffect(() => { chatEnd.current?.scrollIntoView({ behavior: "smooth" }); }, [chatMessages, chatLoading]);
 
   useEffect(() => {
-    if (caseId) judicialCases.chatHistory(caseId).then(r => setChatMessages(r.data.map(m => ({ role: m.role, content: m.content })))).catch(() => {});
+  // Mini-chat now uses global aiChat sessions instead of per-case chatHistory.
   }, [caseId]);
 
   useEffect(() => {
@@ -457,8 +474,16 @@ export default function CaseDetailPage() {
     setChatSlow(false);
     chatSlowTimer.current = setTimeout(() => setChatSlow(true), 15_000);
     try {
-      const r = await judicialCases.chat(caseId, query);
-      setChatMessages(p => [...p, { role: "assistant", content: r.data?.answer ?? "No response." }]);
+      let sid = generalChatSessionId;
+      if (!sid) {
+        const created = await aiChat.createSession(query.slice(0, 60));
+        sid = created.data.id;
+        setGeneralChatSessionId(sid);
+        window.dispatchEvent(new Event("sutra:chat-updated"));
+      }
+      const r = await aiChat.sendMessage(sid, query);
+      const answer = r?.data?.assistantMessage?.content || r?.data?.answer || "No response.";
+      setChatMessages(p => [...p, { role: "assistant", content: answer }]);
     } catch (err) {
       // Keep the server's own explanation (timeout, 401, 500 body message)
       // instead of collapsing every failure into one generic line.
@@ -1558,12 +1583,40 @@ export default function CaseDetailPage() {
 
               {quickOpen && (
                 <div className="grid grid-cols-6 gap-2 mt-2.5 max-[1024px]:grid-cols-3 max-[640px]:grid-cols-2">
-                  {QUICK_ACCESS.map((q) => (
+                  {[...QUICK_ACCESS]
+                    .sort((a, b) => {
+                      const ia = quickOrder.indexOf(a.tab);
+                      const ib = quickOrder.indexOf(b.tab);
+                      return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+                    })
+                    .map((q) => (
                     <button
                       key={q.tab}
+                      draggable
+                      onDragStart={() => setDraggedTab(q.tab)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => {
+                        if (!draggedTab || draggedTab === q.tab) return;
+                        setQuickOrder((prev) => {
+                          const base = prev.length ? [...prev] : QUICK_ACCESS.map((x) => x.tab);
+                          const from = base.indexOf(draggedTab);
+                          const to = base.indexOf(q.tab);
+                          if (from === -1 || to === -1) return prev;
+                          base.splice(from, 1);
+                          base.splice(to, 0, draggedTab);
+                          try {
+                            localStorage.setItem("sutra_quick_access_order", JSON.stringify(base));
+                          } catch {}
+                          return base;
+                        });
+                        setDraggedTab(null);
+                      }}
+                      onDragEnd={() => setDraggedTab(null)}
                       onClick={() => goToTab(q.tab)}
                       aria-current={activeTab === q.tab ? "true" : undefined}
-                      className={`relative flex flex-col items-center text-center p-3 rounded-xl border-[1.5px] transition-all cursor-pointer gap-1.5 ${
+                      className={`relative flex flex-col items-center text-center p-3 rounded-xl border-[1.5px] transition-all cursor-grab active:cursor-grabbing gap-1.5 ${
+                        draggedTab === q.tab ? "opacity-50 scale-[0.98]" : ""
+                      } ${
                         activeTab === q.tab
                           ? "border-navy bg-tint"
                           : "border-sutra-line bg-white hover:border-navy hover:bg-tint"
@@ -1597,10 +1650,14 @@ export default function CaseDetailPage() {
                   ))}
 
                   {cards.map((c) => (
-                    <div key={c.id} className="relative group/card">
+                    <div key={c.id} className="relative group/card h-full">
                       <button
-                        onClick={() => runCustomCard(c)}
-                        className="relative flex flex-col items-center text-center p-3 rounded-xl border-[1.5px] transition-all cursor-pointer gap-1.5 w-full border-sutra-line bg-white hover:border-navy hover:bg-tint"
+                        onClick={() => setSelectedCustomCardId(c.id)}
+                        className={`relative flex flex-col items-center justify-center text-center p-3 rounded-xl border-[1.5px] transition-all cursor-pointer gap-1.5 w-full h-full ${
+                          selectedCustomCardId === c.id
+                            ? "border-navy bg-tint shadow-sm"
+                            : "border-sutra-line bg-white hover:border-navy hover:bg-tint"
+                        }`}
                         title={`${c.label}${c.subtitle ? `: ${c.subtitle}` : ""}`}
                       >
                         <span className={`w-9 h-9 rounded-[10px] grid place-items-center flex-none ${c.color ?? "bg-tint text-navy"}`}>
@@ -1725,32 +1782,85 @@ export default function CaseDetailPage() {
                 </div>
               ) : (
                 <>
-                  {activeTab === "overview" && <OverviewTab data={caseData} onGenerate={() => void doAnalyze()} />}
-                  {activeTab === "parties" && (
+                  {selectedCustomCardId !== null && (() => {
+                    const selectedCard = cards.find((c) => c.id === selectedCustomCardId);
+                    if (!selectedCard) return null;
+                    const v = selectedCard.action_value || {};
+                    return (
+                      <div className="space-y-4">
+                        <div className="flex items-start justify-between gap-3 pb-3 border-b border-sutra-line-2">
+                          <div>
+                            <h3 className="text-[16px] font-bold text-sutra-ink">{selectedCard.label}</h3>
+                            {selectedCard.subtitle && (
+                              <p className="text-[13px] text-sutra-ink-3 mt-0.5">{selectedCard.subtitle}</p>
+                            )}
+                          </div>
+                          <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-tint text-navy border border-tint-2">
+                            {selectedCard.action_type}
+                          </span>
+                        </div>
+                        <div className="rounded-xl border border-sutra-line-2 bg-slate-50/60 p-4 text-[13.5px] text-sutra-ink-2 space-y-1.5">
+                          {selectedCard.action_type === "chat" && (
+                            <div>
+                              <span className="block text-[11.5px] font-bold uppercase tracking-wider text-sutra-ink-3 mb-1.5">
+                                Prompt
+                              </span>
+                              <div className="max-h-48 overflow-y-auto whitespace-pre-wrap text-[13.5px] text-sutra-ink-2 pr-1">
+                                {v.query || "—"}
+                              </div>
+                            </div>
+                          )}
+                          {selectedCard.action_type === "tab" && (
+                            <p><span className="font-semibold text-sutra-ink">Target section:</span> {v.tab || "overview"}</p>
+                          )}
+                          {selectedCard.action_type === "folio" && (
+                            <p><span className="font-semibold text-sutra-ink">Document page:</span> Page {v.page ?? 1}</p>
+                          )}
+                          {selectedCard.action_type === "item" && (
+                            <p><span className="font-semibold text-sutra-ink">Target item:</span> {v.tab || "parties"} (#{(v.index ?? 0) + 1})</p>
+                          )}
+                        </div>
+                        <div className="flex justify-center pt-1">
+                          <button
+                            type="button"
+                            onClick={() => runCustomCard(selectedCard)}
+                            className="inline-flex items-center gap-2 bg-navy text-white rounded-xl text-[13.5px] font-semibold px-5 py-2.5 hover:bg-navy-dark transition-colors cursor-pointer"
+                          >
+                            <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4" aria-hidden="true">
+                              <path d="M8 5.14v14l11-7-11-7z" />
+                            </svg>
+                            Run Action
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                  {selectedCustomCardId === null && activeTab === "overview" && <OverviewTab data={caseData} onGenerate={() => void doAnalyze()} />}
+                  {selectedCustomCardId === null && activeTab === "parties" && (
                     <PartiesTab
                       data={caseData}
                       highlightIndex={highlight?.tab === "parties" ? highlight.index : null}
                     />
                   )}
-                  {activeTab === "witnesses" && (
+                  {selectedCustomCardId === null && activeTab === "witnesses" && (
                     <WitnessesTab
                       data={caseData}
                       highlightIndex={highlight?.tab === "witnesses" ? highlight.index : null}
                     />
                   )}
-                  {activeTab === "evidence" && (
+                  {selectedCustomCardId === null && activeTab === "evidence" && (
                     <EvidenceTab
                       data={caseData}
                       highlightIndex={highlight?.tab === "evidence" ? highlight.index : null}
                     />
                   )}
-                  {activeTab === "chronology" && (
+                  {selectedCustomCardId === null && activeTab === "chronology" && (
                     <ChronologyTab
                       data={caseData}
                       highlightIndex={highlight?.tab === "chronology" ? highlight.index : null}
                     />
                   )}
-                  {activeTab === "research" && (
+                  {selectedCustomCardId === null && activeTab === "research" && (
                     <ResearchTab
                       data={caseData}
                       authoritySources={authorityCorpusSources}
@@ -1758,11 +1868,11 @@ export default function CaseDetailPage() {
                       highlightIndex={highlight?.tab === "research" ? highlight.index : null}
                     />
                   )}
-                  {activeTab === "pages" && (
+                  {selectedCustomCardId === null && activeTab === "pages" && (
                     <PagesTab caseId={caseId} documents={documents} importantPages={caseData.important_pages} />
                   )}
-                  {activeTab === "police" && <PoliceTab data={caseData} />}
-                  {activeTab === "courts" && (
+                  {selectedCustomCardId === null && activeTab === "police" && <PoliceTab data={caseData} />}
+                  {selectedCustomCardId === null && activeTab === "courts" && (
                     <CourtsTab
                       data={caseData}
                       highlightIndex={highlight?.tab === "courts" ? highlight.index : null}
@@ -1924,7 +2034,7 @@ export default function CaseDetailPage() {
           its own close button; showing a second X here made two. ═══ */}
       {!chatOpen && (
         <button onClick={() => setChatOpen(true)}
-          aria-label="Case assistant"
+          aria-label="Sutra Assistant"
           className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-50 w-14 h-14 sm:w-[60px] sm:h-[60px] rounded-full shadow-lg flex items-center justify-center transition-all duration-300 bg-navy text-white hover:bg-navy-dark hover:scale-105 shadow-navy/25">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6 sm:w-[26px] sm:h-[26px]"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z" /></svg>
         </button>
@@ -1945,8 +2055,37 @@ export default function CaseDetailPage() {
           <div className="fixed bottom-24 sm:bottom-[76px] right-4 sm:right-6 z-50 w-[calc(100vw-32px)] sm:w-[400px] h-[min(calc(100vh-140px),560px)] bg-white border border-sutra-line rounded-2xl shadow-2xl shadow-black/10 flex flex-col overflow-hidden animate-in">
           <div className="flex items-center gap-3 px-4 sm:px-5 py-3.5 border-b border-sutra-line bg-white flex-none">
             <span className="w-9 h-9 rounded-full bg-navy text-white grid place-items-center flex-none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-[18px] h-[18px]"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z" /></svg></span>
-            <div className="flex-1 min-w-0"><h4 className="text-[14px] sm:text-[15px] font-bold text-sutra-ink leading-tight">Case Assistant</h4><p className="text-[11px] sm:text-[12px] text-sutra-ink-3">Ask about this case</p></div>
-            <button onClick={() => setChatOpen(false)} className="w-8 h-8 rounded-lg grid place-items-center hover:bg-tint transition-colors text-sutra-ink-3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg></button>
+            <div className="flex-1 min-w-0">
+              <h4 className="text-[14px] sm:text-[15px] font-bold text-sutra-ink leading-tight">Sutra Assistant</h4>
+              <p className="text-[11px] sm:text-[12px] text-sutra-ink-3">Ask anything legal</p>
+            </div>
+            <div className="flex items-center gap-1 flex-none">
+              {chatMessages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (generalChatSessionId) {
+                      void aiChat
+                        .deleteSession(generalChatSessionId)
+                        .then(() => window.dispatchEvent(new Event("sutra:chat-updated")))
+                        .catch(() => {});
+                    }
+                    setChatMessages([]);
+                    setGeneralChatSessionId(null);
+                  }}
+                  title="Clear chat"
+                  aria-label="Clear chat"
+                  className="w-8 h-8 rounded-lg grid place-items-center hover:bg-red-50 hover:text-red-600 transition-colors text-sutra-ink-3 cursor-pointer"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                    <path d="M10 11v6M14 11v6" />
+                  </svg>
+                </button>
+              )}
+              <button onClick={() => setChatOpen(false)} className="w-8 h-8 rounded-lg grid place-items-center hover:bg-tint transition-colors text-sutra-ink-3 cursor-pointer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg></button>
+            </div>
           </div>
           <div className="flex-1 overflow-y-auto px-4 sm:px-5 py-3 space-y-2.5">
             {chatMessages.length === 0 && (<div className="flex flex-col items-center justify-center h-full text-center py-8"><div className="w-12 h-12 rounded-2xl bg-tint text-navy grid place-items-center mb-3 border border-tint-2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z" /></svg></div><p className="text-[13px] sm:text-[14px] font-semibold text-sutra-ink mb-0.5">Start a conversation</p><p className="text-[12px] text-sutra-ink-3">Ask about parties, evidence, chronology, or law.</p></div>)}
@@ -1977,7 +2116,7 @@ export default function CaseDetailPage() {
           </div>
           <div className="px-4 sm:px-5 py-3 border-t border-sutra-line bg-white flex-none">
             <div className="flex gap-2">
-              <input type="text" value={chatInput} onChange={e => setChatInput(e.target.value)} onKeyDown={e => { if (e.key === "Enter") doChat(); }} placeholder="Ask about this case" className="flex-1 min-h-[42px] border border-sutra-line rounded-xl px-4 font-[inherit] text-[13px] sm:text-[14px] text-sutra-ink outline-none transition-all focus:border-navy focus:ring-2 focus:ring-navy/10 placeholder:text-sutra-ink-3" />
+              <input type="text" value={chatInput} onChange={e => setChatInput(e.target.value)} onKeyDown={e => { if (e.key === "Enter") doChat(); }} placeholder="Ask anything legal..." className="flex-1 min-h-[42px] border border-sutra-line rounded-xl px-4 font-[inherit] text-[13px] sm:text-[14px] text-sutra-ink outline-none transition-all focus:border-navy focus:ring-2 focus:ring-navy/10 placeholder:text-sutra-ink-3" />
               <button onClick={doChat} disabled={!chatInput.trim() || chatLoading} className="w-10 h-10 rounded-xl bg-navy text-white grid place-items-center flex-none transition-all hover:bg-navy-dark disabled:opacity-40 disabled:cursor-not-allowed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-[18px] h-[18px]"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" /><path d="m21.854 2.147-10.94 10.939" /></svg></button>
             </div>
           </div>
