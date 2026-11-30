@@ -2537,34 +2537,31 @@ function PagesTab({
     setPages([]);
     setOpenedDocId(activeDoc.id);
     setViewStart(1);
+    const pollId = window.setInterval(async () => {
+      try {
+        const latest = await judicialCases.get(caseId);
+        const updatedDoc = (latest.data.documents ?? []).find((d) => d.id === activeDoc.id);
+        if (updatedDoc?.page_summaries) {
+          setPages(
+            updatedDoc.page_summaries.map((s) => ({
+              page_number: s.page_number,
+              summary: s.summary || "",
+              status: s.status || "completed",
+            }))
+          );
+        }
+      } catch {
+        // Ignore transient polling errors
+      }
+    }, 2500);
     try {
-      for (let p = 1; p <= total; p++) {
-        if (cancelRef.current) break;
-        try {
-          const res = await judicialCases.getPageSummary(caseId, activeDoc.id, p);
-          setPages((prev) => [
-            ...prev.filter((x) => x.page_number !== p),
-            { page_number: p, summary: res.data.summary, status: res.data.status },
-          ]);
-        } catch {
-          setPages((prev) => [
-            ...prev.filter((x) => x.page_number !== p),
-            {
-              page_number: p,
-              summary: `Summary for page ${p} could not be loaded.`,
-              status: "failed",
-            },
-          ]);
-        }
-        /* Follow the generation — page the reader forward so the newest
-           summary stays on screen. Once the user navigates manually, this
-           parks and no longer yanks the view. */
-        if (followRef.current) {
-          setViewStart(Math.floor((p - 1) / PAGES_PER_VIEW) * PAGES_PER_VIEW + 1);
-        }
+      const res = await judicialCases.summarizeAllPages(caseId, activeDoc.id);
+      if (Array.isArray(res.data)) {
+        setPages(res.data);
       }
       toast("Page summaries ready.", "success");
     } finally {
+      window.clearInterval(pollId);
       setRunning(false);
     }
   };
