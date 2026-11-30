@@ -241,7 +241,7 @@ export default function TopBar() {
                               <span className={`text-[13px] leading-snug ${read ? "font-medium text-sutra-ink-2" : "font-semibold text-sutra-ink"}`}>{n.title || "Notification"}</span>
                               <span className="text-[10.5px] text-sutra-ink-3 whitespace-nowrap">{fmtWhen(n.created_at)}</span>
                             </span>
-                            {n.message && <span className={`block mt-0.5 text-[12px] leading-snug ${read ? "text-sutra-ink-3" : "text-sutra-ink-2"}`}>{n.message}</span>}
+                            {n.message && <span className={`block mt-0.5 text-[12px] leading-snug ${read ? "text-sutra-ink-3" : "text-sutra-ink-2"}`}>{n.message.replace(/::ffff:/gi, "")}</span>}
                           </span>
                         </button>
                       );
