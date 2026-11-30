@@ -263,6 +263,8 @@ export default function CaseDetailPage() {
   const [quickOpen, setQuickOpen] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [showSampleData, setShowSampleData] = useState(false);
+  const [showRelatedCorpus, setShowRelatedCorpus] = useState(false);
+  const [showAnalyzedDocs, setShowAnalyzedDocs] = useState(false);
   const [documentsOpen, setDocumentsOpen] = useState(true);
   const [expandedSampleCase, setExpandedSampleCase] = useState<number | null>(null);
   const [selectedSampleCase, setSelectedSampleCase] = useState<number | null>(null);
@@ -621,6 +623,18 @@ export default function CaseDetailPage() {
   const analyzeDocument = async (doc: JudicialDocument) => {
     if (documentAnalysis[doc.id] === "analyzing") return;
     setDocumentAnalysis((current) => ({ ...current, [doc.id]: "analyzing" }));
+    const pollId = window.setInterval(async () => {
+      try {
+        const latest = await judicialCases.get(caseId);
+        setCaseData((current) =>
+          current
+            ? { ...current, documents: latest.data.documents ?? current.documents }
+            : latest.data
+        );
+      } catch {
+        // Ignore transient polling errors
+      }
+    }, 2500);
     try {
       const res = await judicialCases.summarizeAllPages(caseId, doc.id);
       setCaseData((current) => current
@@ -636,6 +650,8 @@ export default function CaseDetailPage() {
     } catch (err) {
       setDocumentAnalysis((current) => ({ ...current, [doc.id]: "failed" }));
       toast(err instanceof Error ? err.message : "Document analysis failed", "error");
+    } finally {
+      window.clearInterval(pollId);
     }
   };
 
@@ -1124,9 +1140,9 @@ export default function CaseDetailPage() {
           </div>
 
           {/* Document list (Bug #1688: responsive layout, no text collision, accessible touch targets) */}
-          {hasDocs && (
+          {documents.some((d) => getDocumentAnalysisState(d) !== "complete") && (
             <ul className="mt-3 space-y-2.5">
-              {documents.map((d) => (
+              {documents.filter((d) => getDocumentAnalysisState(d) !== "complete").map((d) => (
                 <li
                   key={d.id}
                   className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-sutra-line rounded-xl p-3 sm:px-3.5 sm:py-2.5 bg-white transition-colors"
@@ -1165,12 +1181,12 @@ export default function CaseDetailPage() {
                               : "bg-sutra-ink-3"
                           }`} />
                           {getDocumentAnalysisState(d) === "complete"
-                            ? "Analyzed"
+                            ? "Pages summarized"
                             : getDocumentAnalysisState(d) === "analyzing"
-                            ? "Analyzing"
+                            ? `Summarizing pages${d.page_count ? ` (${Math.min(100, Math.round(((d.page_summaries?.length ?? 0) / d.page_count) * 100))}%)` : ""}`
                             : getDocumentAnalysisState(d) === "failed"
-                            ? "Analysis failed"
-                            : "Pending analysis"}
+                            ? "Summary failed"
+                            : "Pending page summary"}
                         </span>
                       </div>
                     </div>
@@ -1184,7 +1200,11 @@ export default function CaseDetailPage() {
                       className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-navy hover:text-navy-dark px-2.5 py-1.5 min-h-[36px] rounded-lg hover:bg-tint transition-colors cursor-pointer flex-none disabled:opacity-50 disabled:cursor-default"
                     >
                       {getDocumentAnalysisState(d) === "analyzing" ? <Spinner className="w-3.5 h-3.5" /> : null}
-                      {getDocumentAnalysisState(d) === "complete" ? "Re-analyze" : "Analyze"}
+                      {getDocumentAnalysisState(d) === "analyzing"
+                        ? `${d.page_count ? `${Math.min(100, Math.round(((d.page_summaries?.length ?? 0) / d.page_count) * 100))}%` : "Summarizing..."}`
+                        : getDocumentAnalysisState(d) === "complete"
+                        ? "Re-summarize Pages"
+                        : "Summarize Pages"}
                     </button>
                     <button
                       onClick={() => openViewer(d)}
@@ -1243,25 +1263,25 @@ export default function CaseDetailPage() {
               <div className="min-w-0">
                 <p className="text-[14px] font-bold text-sutra-ink leading-tight">
                   {isProcessing
-                    ? "Analyzing case"
+                    ? "Generating case summary"
                     : isStructured
-                    ? "Analysis ready"
+                    ? "Case summary ready"
                     : allDocumentsAnalyzed && caseData.status === "failed"
-                    ? "Document analysis complete"
+                    ? "Page summaries complete"
                     : caseData.status === "failed"
-                    ? "Analysis failed"
-                    : "Not analyzed yet"}
+                    ? "Case summary failed"
+                    : "Case summary not generated yet"}
                 </p>
                 <p className="text-[12px] text-sutra-ink-3">
                   {isProcessing
-                    ? "You can leave this page: we will notify you when the analysis is ready."
+                    ? "You can leave this page: we will notify you when the case summary is ready."
                     : isStructured
-                    ? "Sections below are populated from your documents"
+                    ? "Generated from summarized documents. You can regenerate it anytime if you add or update documents."
                     : allDocumentsAnalyzed && caseData.status === "failed"
-                    ? "All documents are analyzed. Run case analysis to populate the case sections."
+                    ? "All documents are summarized. Generate the case summary to populate the sections below."
                     : !anyDocumentAnalyzed
-                    ? "Analyze at least one document first: the button above becomes available once a summary exists."
-                    : "Run analysis to populate the case sections"}
+                    ? "Summarize pages of at least one document first to enable case summary generation."
+                    : "Generates a summary from summarized documents only. You can run it again if you make changes to documents."}
                 </p>
               </div>
             </div>
@@ -1280,7 +1300,7 @@ export default function CaseDetailPage() {
                     <path d="M21 3v6h-6" />
                   </svg>
                 )}
-                {isProcessing ? "Analyzing" : isStructured ? "Regenerate" : "Run Case Analysis"}
+                {isProcessing ? "Generating..." : isStructured ? "Regenerate Case Summary" : "Generate Case Summary"}
               </button>
               {analysisTooltip && (
                 <span
@@ -1296,19 +1316,43 @@ export default function CaseDetailPage() {
 
         {hasDocs && (
           <section className="bg-white border border-sutra-line rounded-2xl px-4 sm:px-5 py-4 mb-5 sm:mb-6" aria-labelledby="related-corpus-heading">
-            <div className="flex items-start gap-3 mb-3">
-              <span className="w-9 h-9 rounded-[10px] bg-emerald-50 text-emerald-700 grid place-items-center flex-none" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
-                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
-                </svg>
-              </span>
-              <div className="min-w-0">
-                <h2 id="related-corpus-heading" className="text-[15px] font-bold text-sutra-ink">Related corpus cases</h2>
-                <p className="text-[12.5px] text-sutra-ink-3 mt-0.5">Published judgments ingested and reviewed by the researcher or curator pipeline.</p>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <span className="w-9 h-9 rounded-[10px] bg-emerald-50 text-emerald-700 grid place-items-center flex-none" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
+                  </svg>
+                </span>
+                <div className="min-w-0">
+                  <h2 id="related-corpus-heading" className="text-[15px] font-bold text-sutra-ink">Related corpus cases</h2>
+                  <p className="text-[12.5px] text-sutra-ink-3 mt-0.5">Published judgments ingested and reviewed by the researcher or curator pipeline.</p>
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={() => setShowRelatedCorpus((open) => !open)}
+                className="inline-flex items-center gap-1 text-[12px] font-semibold text-sutra-ink-3 hover:text-sutra-ink px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer flex-none"
+                aria-expanded={showRelatedCorpus}
+              >
+                {showRelatedCorpus ? "Hide" : "Show"}
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className={`w-3.5 h-3.5 transition-transform ${showRelatedCorpus ? "rotate-180" : ""}`}
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
             </div>
 
+            {showRelatedCorpus && (
+              <div className="mt-3">
             {relatedCorpusLoading ? (
               <div className="space-y-2" aria-label="Finding related corpus cases">
                 {[1, 2].map((item) => <div key={item} className="h-[62px] rounded-xl bg-slate-50 border border-sutra-line animate-pulse" />)}
@@ -1364,6 +1408,116 @@ export default function CaseDetailPage() {
                   })}
                 </div>
               ) : null
+            )}
+              </div>
+            )}
+          </section>
+        )}
+
+        {documents.some((d) => getDocumentAnalysisState(d) === "complete") && (
+          <section className="bg-white border border-sutra-line rounded-2xl px-4 sm:px-5 py-4 mb-5 sm:mb-6" aria-labelledby="analyzed-docs-heading">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <span className="w-9 h-9 rounded-[10px] bg-green-50 text-green-700 grid place-items-center flex-none" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <path d="m9 15 2 2 4-4" />
+                  </svg>
+                </span>
+                <div className="min-w-0">
+                  <h2 id="analyzed-docs-heading" className="text-[15px] font-bold text-sutra-ink">
+                    Summarized documents ({documents.filter((d) => getDocumentAnalysisState(d) === "complete").length})
+                  </h2>
+                  <p className="text-[12.5px] text-sutra-ink-3 mt-0.5">Documents with completed page-by-page summaries.</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAnalyzedDocs((open) => !open)}
+                className="inline-flex items-center gap-1 text-[12px] font-semibold text-sutra-ink-3 hover:text-sutra-ink px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer flex-none"
+                aria-expanded={showAnalyzedDocs}
+              >
+                {showAnalyzedDocs ? "Hide" : "Show"}
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className={`w-3.5 h-3.5 transition-transform ${showAnalyzedDocs ? "rotate-180" : ""}`}
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+            </div>
+
+            {showAnalyzedDocs && (
+              <ul className="mt-3 space-y-2.5">
+                {documents
+                  .filter((d) => getDocumentAnalysisState(d) === "complete")
+                  .map((d) => (
+                    <li
+                      key={d.id}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-sutra-line rounded-xl p-3 sm:px-3.5 sm:py-2.5 bg-white transition-colors"
+                    >
+                      <div className="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="w-5 h-5 text-navy flex-none mt-0.5 sm:mt-0">
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                          <polyline points="14 2 14 8 20 8" />
+                        </svg>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[13.5px] font-semibold text-sutra-ink truncate">
+                            {d.original_filename}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] text-sutra-ink-3 mt-0.5">
+                            <span>{formatBytes(d.file_size_bytes)}</span>
+                            {d.page_count ? <span>· {d.page_count}p</span> : null}
+                            <span className="inline-flex items-center gap-1 font-semibold text-green-700">
+                              <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
+                              Pages summarized
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 sm:gap-2.5 flex-none self-end sm:self-center border-t border-sutra-line-2 sm:border-t-0 pt-2 sm:pt-0 w-full sm:w-auto justify-end">
+                        <button
+                          type="button"
+                          onClick={() => analyzeDocument(d)}
+                          disabled={isProcessing}
+                          className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-navy hover:text-navy-dark px-2.5 py-1.5 min-h-[36px] rounded-lg hover:bg-tint transition-colors cursor-pointer flex-none disabled:opacity-50 disabled:cursor-default"
+                        >
+                          Re-summarize Pages
+                        </button>
+                        <button
+                          onClick={() => openViewer(d)}
+                          className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-navy hover:text-navy-dark px-2.5 py-1.5 min-h-[36px] rounded-lg hover:bg-tint transition-colors flex-none cursor-pointer"
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                            <circle cx="12" cy="12" r="3" />
+                          </svg>
+                          View
+                        </button>
+                        <button
+                          onClick={() => deleteDoc(d.id, d.original_filename)}
+                          disabled={deletingDocId === d.id}
+                          aria-label={`Delete ${d.original_filename}`}
+                          className="text-sutra-ink-3 hover:text-sutra-red p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg hover:bg-red-50 transition-colors cursor-pointer flex-none disabled:opacity-50"
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-4 h-4">
+                            <polyline points="3 6 5 6 21 6" />
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                            <path d="M10 11v6M14 11v6" />
+                          </svg>
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+              </ul>
             )}
           </section>
         )}
