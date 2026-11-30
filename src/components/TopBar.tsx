@@ -134,7 +134,7 @@ export default function TopBar() {
   return (
     <header className="bg-white border-b border-sutra-line sticky top-0 z-20">
       <ImpersonationBanner />
-      <div className="max-w-[940px] mx-auto px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-2 sm:gap-4">
+      <div className="w-full px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-2 sm:gap-4">
         <Link href={home} className="flex items-center no-underline flex-none min-w-0">
           <Logo className="h-7 sm:h-9 w-auto max-w-[150px] sm:max-w-none object-contain" />
         </Link>
@@ -266,8 +266,9 @@ export default function TopBar() {
           {user && (
             <Link
               href="/profile"
+              title={`Your profile — ${user.email}`}
               aria-label={`Your profile — ${user.email}`}
-              className="hidden sm:flex items-center gap-2.5 px-3 py-1.5 border border-sutra-line rounded-full bg-white no-underline hover:border-[#C6CDD7] transition-colors flex-none"
+              className="hidden sm:flex items-center justify-center p-1.5 border border-sutra-line rounded-full bg-white no-underline hover:border-[#C6CDD7] transition-colors flex-none"
             >
               {/* Initial is drawn from data-initial so it stays out of the
                   link's text, which otherwise read "Oowner" (#1610). */}
@@ -276,7 +277,6 @@ export default function TopBar() {
                 data-initial={user.email.charAt(0).toUpperCase()}
                 className="avatar-initial w-[32px] h-[32px] rounded-full bg-navy text-white grid place-items-center font-bold text-[14px]"
               />
-              <b aria-hidden="true" className="text-[14px] font-semibold text-sutra-ink max-w-[200px] md:max-w-xs truncate">{user.email}</b>
             </Link>
           )}
 
