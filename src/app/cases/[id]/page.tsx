@@ -270,6 +270,7 @@ export default function CaseDetailPage() {
   const [structuredCases, setStructuredCases] = useState<{ id: number; title: string }[]>([]);
   const [chatTargetCaseId, setChatTargetCaseId] = useState<number | "none">(caseId);
   const [generalChatSessionId, setGeneralChatSessionId] = useState<number | null>(null);
+  const [caseOnlyMode, setCaseOnlyMode] = useState(false);
   const [selectedCustomCardId, setSelectedCustomCardId] = useState<number | null>(null);
   const [quickOrder, setQuickOrder] = useState<Tab[]>(() => {
     if (typeof window !== "undefined") {
@@ -464,7 +465,7 @@ export default function CaseDetailPage() {
     };
   }, [caseData?.title, caseData?.case_number]);
 
-  const sendChatQuery = async (q: string) => {
+  const sendChatQuery = async (q: string, forceCaseOnly?: boolean) => {
     const query = q.trim();
     if (!query || chatLoading) return;
     setChatMessages(p => [...p, { role: "user", content: query }]);
@@ -474,16 +475,21 @@ export default function CaseDetailPage() {
     setChatSlow(false);
     chatSlowTimer.current = setTimeout(() => setChatSlow(true), 15_000);
     try {
-      let sid = generalChatSessionId;
-      if (!sid) {
-        const created = await aiChat.createSession(query.slice(0, 60));
-        sid = created.data.id;
-        setGeneralChatSessionId(sid);
-        window.dispatchEvent(new Event("sutra:chat-updated"));
+      if (forceCaseOnly || caseOnlyMode) {
+        const r = await judicialCases.chat(caseId, query);
+        setChatMessages(p => [...p, { role: "assistant", content: r.data?.answer ?? "No response." }]);
+      } else {
+        let sid = generalChatSessionId;
+        if (!sid) {
+          const created = await aiChat.createSession(query.slice(0, 60));
+          sid = created.data.id;
+          setGeneralChatSessionId(sid);
+          window.dispatchEvent(new Event("sutra:chat-updated"));
+        }
+        const r = await aiChat.sendMessage(sid, query);
+        const answer = r?.data?.assistantMessage?.content || r?.data?.answer || "No response.";
+        setChatMessages(p => [...p, { role: "assistant", content: answer }]);
       }
-      const r = await aiChat.sendMessage(sid, query);
-      const answer = r?.data?.assistantMessage?.content || r?.data?.answer || "No response.";
-      setChatMessages(p => [...p, { role: "assistant", content: answer }]);
     } catch (err) {
       // Keep the server's own explanation (timeout, 401, 500 body message)
       // instead of collapsing every failure into one generic line.
@@ -519,9 +525,10 @@ export default function CaseDetailPage() {
     const v = card.action_value;
     switch (card.action_type) {
       case "chat":
+        setCaseOnlyMode(true);
         setChatOpen(true);
-        setChatInput(v.query ?? "");
-        sendChatQuery(v.query ?? "");
+        setChatInput("");
+        sendChatQuery(v.query ?? "", true);
         break;
       case "tab":
         goToTab((v.tab as Tab) ?? "overview");
@@ -1934,9 +1941,19 @@ export default function CaseDetailPage() {
 
       {/* ═══ Inline document viewer ═══ */}
       {viewerDoc && (
-        <div className="fixed inset-0 z-[60] flex flex-col bg-[#F7F8FB]" role="dialog" aria-modal="true" aria-label={viewerDoc.original_filename}>
+        <div className="fixed inset-x-0 bottom-0 top-[104px] sm:top-[116px] z-[15] flex flex-col bg-[#F7F8FB]" role="dialog" aria-modal="true" aria-label={viewerDoc.original_filename}>
           {/* Viewer header */}
           <div className="flex items-center gap-3 px-4 sm:px-6 py-3 border-b border-sutra-line bg-white flex-none">
+            <button
+              type="button"
+              onClick={() => setViewerDoc(null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sutra-line bg-white text-[13px] font-semibold text-sutra-ink hover:bg-slate-50 transition-colors cursor-pointer flex-none"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+                <path d="M19 12H5M12 19l-7-7 7-7" />
+              </svg>
+              Back
+            </button>
             <span className="flex-none w-9 h-9 rounded-[10px] bg-tint text-navy border border-tint-2 grid place-items-center">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="w-[18px] h-[18px]">
                 <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
@@ -1989,6 +2006,16 @@ export default function CaseDetailPage() {
         <div className="fixed inset-0 z-[60] flex flex-col bg-[#F7F8FB]" role="dialog" aria-modal="true" aria-label={sourceViewer.title}>
           {/* Viewer header */}
           <div className="flex items-center gap-3 px-4 sm:px-6 py-3 border-b border-sutra-line bg-white flex-none">
+            <button
+              type="button"
+              onClick={() => setViewerDoc(null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sutra-line bg-white text-[13px] font-semibold text-sutra-ink hover:bg-slate-50 transition-colors cursor-pointer flex-none"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+                <path d="M19 12H5M12 19l-7-7 7-7" />
+              </svg>
+              Back
+            </button>
             <span className="flex-none w-9 h-9 rounded-[10px] bg-emerald-50 text-emerald-800 border border-emerald-200 grid place-items-center">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="w-[18px] h-[18px]">
                 <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
@@ -2057,7 +2084,26 @@ export default function CaseDetailPage() {
             <span className="w-9 h-9 rounded-full bg-navy text-white grid place-items-center flex-none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-[18px] h-[18px]"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z" /></svg></span>
             <div className="flex-1 min-w-0">
               <h4 className="text-[14px] sm:text-[15px] font-bold text-sutra-ink leading-tight">Sutra Assistant</h4>
-              <p className="text-[11px] sm:text-[12px] text-sutra-ink-3">Ask anything legal</p>
+              <div className="inline-flex items-center gap-1 mt-1 bg-slate-100 p-0.5 rounded-lg">
+                <button
+                  type="button"
+                  onClick={() => setCaseOnlyMode(false)}
+                  className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                    !caseOnlyMode ? "bg-white text-navy shadow-xs" : "text-sutra-ink-3 hover:text-sutra-ink"
+                  }`}
+                >
+                  Global
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCaseOnlyMode(true)}
+                  className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                    caseOnlyMode ? "bg-white text-navy shadow-xs" : "text-sutra-ink-3 hover:text-sutra-ink"
+                  }`}
+                >
+                  This Case
+                </button>
+              </div>
             </div>
             <div className="flex items-center gap-1 flex-none">
               {chatMessages.length > 0 && (
