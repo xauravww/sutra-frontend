@@ -5,6 +5,8 @@
  * (credentials: "include") so httpOnly JWTs work across tab sessions.
  */
 
+import { SseParser, type SseMessage } from "./sse";
+
 export const BASE =
   process.env.NEXT_PUBLIC_API_URL ??
   (typeof window !== "undefined" ? "" : "http://localhost:3015");
@@ -99,12 +101,20 @@ export async function request<T = unknown>(
 export class ApiError extends Error {
   status: number;
   body: unknown;
-  constructor(status: number, message: string, body?: unknown) {
+  /** True when the request was cancelled on purpose (the user pressed Stop). */
+  aborted: boolean;
+  constructor(status: number, message: string, body?: unknown, aborted = false) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.body = body;
+    this.aborted = aborted;
   }
+}
+
+/** True only for a deliberate cancel, never for a failure worth retrying. */
+export function isAbortError(err: unknown): boolean {
+  return err instanceof ApiError && err.aborted;
 }
 
 /**
@@ -251,6 +261,42 @@ export interface ChatMessage {
   created_at: string;
 }
 
+/**
+ * Longest the chat stream may stay silent before the client stops waiting.
+ *
+ * The backend sends a keepalive comment every 15 seconds and a first token
+ * shortly after the request, so 60 seconds of complete silence means the
+ * connection is dead. Without this a half-open socket left the bubble
+ * spinning forever with no way back except a reload.
+ */
+export const CHAT_STREAM_IDLE_TIMEOUT_MS = 60_000;
+
+export interface ChatStreamOptions {
+  /** Fired once, as soon as the server stored the user's message. */
+  onUserMessage?: (message: ChatMessage) => void;
+  /** Fired for every token batch, in order. */
+  onChunk?: (delta: string) => void;
+  /** Fired once when the server confirmed and persisted the answer. */
+  onDone?: (message?: ChatMessage) => void;
+  /**
+   * Re-ask the previous prompt without storing it a second time. Set this when
+   * retrying after a failed stream: the backend already saved the user message
+   * on the first attempt, so a normal resend would duplicate it.
+   */
+  retry?: boolean;
+  /** Optional attachment, uploaded with the message. */
+  pdf?: File;
+  /** Lets the UI cancel generation (Stop button, unmount, new send). */
+  signal?: AbortSignal;
+}
+
+export interface ChatStreamResult {
+  /** Everything received, including any partial text before a failure. */
+  content: string;
+  /** The persisted assistant row, present when the stream completed cleanly. */
+  assistantMessage?: ChatMessage;
+}
+
 export const aiChat = {
   listSessions: () =>
     request<{ success: boolean; data: ChatSession[] }>(
@@ -307,67 +353,204 @@ export const aiChat = {
     return res.json();
   },
 
+  /**
+   * POST /ai-chat/sessions/:id/messages/stream (SSE).
+   *
+   * Resolves when the server sends `done`. Rejects with an `ApiError` on a
+   * server error event, a dead connection, an idle stall, or a caller abort.
+   * Partial text received before the failure is reported through `onChunk`
+   * as it arrives, so the caller can keep showing it next to a retry control.
+   */
   sendMessageStream: async (
     sessionId: number,
     content: string,
-    onChunk: (chunk: string) => void,
-    onDone?: (assistantMessage?: ChatMessage) => void,
-    pdf?: File
-  ) => {
+    options: ChatStreamOptions = {}
+  ): Promise<ChatStreamResult> => {
+    const { onUserMessage, onChunk, onDone, retry, pdf, signal } = options;
+
     const formData = new FormData();
     formData.append("content", content);
+    if (retry) formData.append("retry", "true");
     if (pdf) formData.append("pdf", pdf);
 
-    const headers: Record<string, string> = {};
+    const headers: Record<string, string> = {
+      "X-Requested-With": "XMLHttpRequest",
+      Accept: "text/event-stream",
+    };
     if (typeof window !== "undefined") {
       const token = localStorage.getItem("accessToken");
       if (token) headers["Authorization"] = `Bearer ${token}`;
     }
 
-    const res = await fetch(
-      `${BASE}/api/v1/ai-chat/sessions/${sessionId}/messages/stream`,
-      {
-        method: "POST",
-        headers,
-        body: formData,
-        credentials: "include",
+    // One controller for both cancellation sources: the caller's signal and
+    // our own idle watchdog. The two are told apart afterwards by these flags.
+    const controller = new AbortController();
+    let userAborted = signal?.aborted ?? false;
+    let stalled = false;
+    let idleTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const clearIdle = () => {
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = undefined;
+    };
+    const armIdle = () => {
+      clearIdle();
+      idleTimer = setTimeout(() => {
+        stalled = true;
+        controller.abort();
+      }, CHAT_STREAM_IDLE_TIMEOUT_MS);
+    };
+    const onExternalAbort = () => {
+      userAborted = true;
+      controller.abort();
+    };
+
+    if (signal) {
+      if (signal.aborted) controller.abort();
+      else signal.addEventListener("abort", onExternalAbort);
+    }
+
+    const toStreamError = (err: unknown): ApiError => {
+      if (err instanceof ApiError) return err;
+      if (userAborted) return new ApiError(0, "Response stopped.", undefined, true);
+      if (stalled) {
+        return new ApiError(
+          0,
+          `The response stalled for ${Math.round(CHAT_STREAM_IDLE_TIMEOUT_MS / 1000)} seconds. Please retry.`
+        );
       }
-    );
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return new ApiError(0, "Response stopped.", undefined, true);
+      }
+      return new ApiError(
+        0,
+        "The connection to the server was lost. Please check your connection and retry."
+      );
+    };
+
+    const cleanup = () => {
+      clearIdle();
+      if (signal) signal.removeEventListener("abort", onExternalAbort);
+    };
+
+    let res: Response;
+    try {
+      armIdle();
+      res = await fetch(
+        `${BASE}/api/v1/ai-chat/sessions/${sessionId}/messages/stream`,
+        {
+          method: "POST",
+          headers,
+          body: formData,
+          credentials: "include",
+          signal: controller.signal,
+        }
+      );
+    } catch (err) {
+      cleanup();
+      throw toStreamError(err);
+    }
 
     if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
+      cleanup();
+      const body = await res.json().catch(() => ({} as Record<string, unknown>));
       if (res.status === 401) handleUnauthorized();
       throw new ApiError(res.status, body?.message ?? res.statusText, body);
     }
 
-    const reader = res.body?.getReader();
-    if (!reader) return;
-    const decoder = new TextDecoder();
-    let buffer = "";
+    if (!res.body) {
+      cleanup();
+      throw new ApiError(0, "The server did not return a response stream.");
+    }
 
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n\n");
-      buffer = lines.pop() ?? "";
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed.startsWith("data:")) continue;
-        try {
-          const evt = JSON.parse(trimmed.slice(5).trim());
-          if (evt.type === "chunk" && typeof evt.content === "string") {
-            onChunk(evt.content);
-          } else if (evt.type === "done") {
-            onDone?.(evt.assistantMessage);
-          } else if (evt.type === "error") {
-            throw new ApiError(500, evt.message || "AI stream error");
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    const parser = new SseParser();
+    let accumulated = "";
+    let assistantMessage: ChatMessage | undefined;
+    let serverError: string | null = null;
+
+    const handle = (message: SseMessage) => {
+      let evt: Record<string, unknown>;
+      try {
+        const parsed = JSON.parse(message.data);
+        if (!parsed || typeof parsed !== "object") return;
+        evt = parsed as Record<string, unknown>;
+      } catch {
+        return; // keepalive ping or a non-JSON payload
+      }
+
+      switch (evt.type) {
+        case "userMessage":
+          if (evt.userMessage) onUserMessage?.(evt.userMessage as ChatMessage);
+          break;
+        case "chunk":
+          if (typeof evt.content === "string" && evt.content.length > 0) {
+            accumulated += evt.content;
+            onChunk?.(evt.content);
           }
-        } catch (err) {
-          if (err instanceof ApiError) throw err;
+          break;
+        case "done":
+          assistantMessage = (evt.assistantMessage as ChatMessage | undefined) ?? undefined;
+          break;
+        case "error":
+          serverError =
+            typeof evt.message === "string" && evt.message.trim()
+              ? evt.message
+              : "The response could not be completed.";
+          break;
+        default:
+          break; // "ping" and any future event types
+      }
+    };
+
+    try {
+      while (!assistantMessage && !serverError) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        armIdle();
+        for (const message of parser.push(decoder.decode(value, { stream: true }))) {
+          handle(message);
+          if (assistantMessage || serverError) break;
         }
       }
+
+      // Flush anything left when the server closed without a trailing blank
+      // line, otherwise the final `done` event can be lost.
+      if (!assistantMessage && !serverError) {
+        for (const message of parser.push(decoder.decode())) handle(message);
+        for (const message of parser.flush()) handle(message);
+      }
+    } catch (err) {
+      cleanup();
+      try {
+        await reader.cancel();
+      } catch {
+        // already closed
+      }
+      throw toStreamError(err);
     }
+
+    cleanup();
+    try {
+      reader.releaseLock();
+    } catch {
+      // stream was already released or cancelled
+    }
+
+    if (serverError) {
+      throw new ApiError(502, serverError, { partialContent: accumulated });
+    }
+
+    // An empty answer is a failure, not a success. Rendering it produced a
+    // blank bubble that looked like a UI glitch; the user needs the retry path.
+    const finalText = (accumulated || assistantMessage?.content || "").trim();
+    if (!finalText) {
+      throw new ApiError(502, "The answer came back empty. Please retry.", { empty: true });
+    }
+
+    onDone?.(assistantMessage);
+    return { content: accumulated || assistantMessage?.content || "", assistantMessage };
   },
 
   deleteSession: (sessionId: number) =>

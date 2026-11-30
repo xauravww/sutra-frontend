@@ -61,6 +61,7 @@ export default function LibraryPage() {
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
   const [opening, setOpening] = useState<number | null>(null);
+  const [viewingPdf, setViewingPdf] = useState<{ title: string; url: string } | null>(null);
   const [quota, setQuota] = useState<{ used: number; limit: number; remaining: number } | null>(null);
   const { toast } = useNotify();
 
@@ -169,7 +170,7 @@ export default function LibraryPage() {
     try {
       const { url, quota } = await library.sign(doc.pdf_url);
       setQuota(quota);
-      window.open(url, "_blank", "noopener,noreferrer");
+      setViewingPdf({ title: doc.title, url });
     } catch (e) {
       if (e instanceof ApiError && e.status === 429) {
         toast(e.message, "error");
@@ -230,6 +231,39 @@ export default function LibraryPage() {
   return (
     <AppShell>
       <main className="max-w-[940px] mx-auto px-4 sm:px-6 py-2 sm:py-4">
+        {viewingPdf ? (
+          <div className="flex flex-col h-[calc(100dvh-110px)]">
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <button
+                type="button"
+                onClick={() => setViewingPdf(null)}
+                className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-navy hover:underline cursor-pointer"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
+                Back to Library
+              </button>
+              <span className="text-[13.5px] font-semibold text-sutra-ink truncate flex-1 text-center">
+                {viewingPdf.title}
+              </span>
+              <a
+                href={viewingPdf.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[12.5px] font-semibold text-sutra-ink-2 hover:text-navy no-underline flex-none"
+              >
+                Open in new tab ↗
+              </a>
+            </div>
+            <iframe
+              src={viewingPdf.url}
+              title={viewingPdf.title}
+              className="flex-1 w-full rounded-2xl border border-sutra-line bg-white"
+            />
+          </div>
+        ) : (
+          <>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="text-[22px] sm:text-[26px] font-bold tracking-tight text-sutra-ink leading-tight">Library</h1>
@@ -373,6 +407,8 @@ export default function LibraryPage() {
             </>
           )}
         </section>
+          </>
+        )}
       </main>
     </AppShell>
   );

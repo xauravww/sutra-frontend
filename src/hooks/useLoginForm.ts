@@ -8,7 +8,7 @@ import { ApiError } from "@/lib/api";
 /** Post-login destination per role. */
 export const ROLE_HOME: Record<string, string> = {
   legal_practitioner: "/mediation",
-  judiciary: "/cases",
+  judiciary: "/new-chat",
   admin: "/admin",
   owner: "/admin",
   corpus_researcher: "/curation",

@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:stream": "node --import ./scripts/register-ts-loader.mjs --test scripts/stream.test.mjs"
   },
   "dependencies": {
     "@tiptap/extension-underline": "^3.31.3",

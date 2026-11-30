@@ -171,17 +171,16 @@ export default function AppSidebar({
         <button
           type="button"
           onClick={() => {
-            if (onSelectView || onSelectSession) {
-              onSelectView?.("chat");
-              onSelectSession?.(null);
+            if (onSelectSession && pathname === "/new-chat") {
+              onSelectSession(null);
             } else {
-              router.push("/cases");
+              router.push("/new-chat");
             }
             onMobileClose?.();
           }}
           title={collapsed ? "New chat" : undefined}
           className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
-            activeView === "chat" && activeSessionId === null && pathname === "/cases"
+            activeSessionId === null && pathname === "/new-chat"
               ? "bg-white text-navy font-semibold shadow-xs border border-sutra-line/80"
               : "text-sutra-ink-2 hover:bg-white/80 hover:text-navy"
           } ${collapsed ? "justify-center" : ""}`}
@@ -267,11 +266,10 @@ export default function AppSidebar({
                     <button
                       type="button"
                       onClick={() => {
-                        if (onSelectView || onSelectSession) {
-                          onSelectView?.("chat");
-                          onSelectSession?.(s.id);
+                        if (onSelectSession && pathname === "/new-chat") {
+                          onSelectSession(s.id);
                         } else {
-                          router.push("/cases");
+                          router.push(`/new-chat?session=${s.id}`);
                         }
                         onMobileClose?.();
                       }}

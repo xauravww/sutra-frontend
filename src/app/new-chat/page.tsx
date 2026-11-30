@@ -1,0 +1,484 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import Markdown from "react-markdown";
+import TopBar from "@/components/TopBar";
+import AppSidebar from "@/components/AppSidebar";
+import { aiChat, isAbortError, type ChatMessage } from "@/lib/api";
+import { useNotify } from "@/components/ui/Notify";
+
+type StreamPhase = "idle" | "waiting" | "streaming" | "error";
+
+interface StreamFailure {
+  /** Human readable reason, safe to show as is. */
+  message: string;
+  /** The prompt to send again when the user retries. */
+  prompt: string;
+  /** Text that arrived before the failure, kept so nothing is lost. */
+  partial: string;
+  /**
+   * True when the server already stored the user message. The retry then asks
+   * for a new answer only, so the question is not duplicated in the history.
+   */
+  retry: boolean;
+}
+
+function localAssistant(content: string): ChatMessage {
+  return {
+    id: -Date.now(),
+    role: "assistant",
+    content,
+    created_at: new Date().toISOString(),
+  };
+}
+
+export default function NewChatPage() {
+  const { toast } = useNotify();
+  const searchParams = useSearchParams();
+  const initialSession = searchParams.get("session");
+
+  const [activeSessionId, setActiveSessionId] = useState<number | null>(
+    initialSession ? Number(initialSession) : null
+  );
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [sendingChat, setSendingChat] = useState(false);
+  const [streamPhase, setStreamPhase] = useState<StreamPhase>("idle");
+  const [streamingText, setStreamingText] = useState<string | null>(null);
+  const [streamFailure, setStreamFailure] = useState<StreamFailure | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  // One in-flight stream at a time. Aborting the controller stops the request.
+  const abortRef = useRef<AbortController | null>(null);
+  const sessionRef = useRef<number | null>(activeSessionId);
+  // Text is accumulated in a ref and painted once per frame. Re-rendering the
+  // whole list on every token made long answers stutter.
+  const pendingTextRef = useRef("");
+  const frameRef = useRef<number | null>(null);
+  const userPersistedRef = useRef(false);
+
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const stickToBottomRef = useRef(true);
+
+  const paint = useCallback(() => {
+    frameRef.current = null;
+    setStreamingText(pendingTextRef.current);
+  }, []);
+
+  const schedulePaint = useCallback(() => {
+    if (frameRef.current !== null) return;
+    frameRef.current = requestAnimationFrame(paint);
+  }, [paint]);
+
+  const stopPaint = useCallback(() => {
+    if (frameRef.current !== null) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+    }
+  }, []);
+
+  const resetStreamState = useCallback(() => {
+    stopPaint();
+    pendingTextRef.current = "";
+    userPersistedRef.current = false;
+    setStreamingText(null);
+    setStreamFailure(null);
+    setStreamPhase("idle");
+  }, [stopPaint]);
+
+  const handleSelectSession = useCallback(
+    async (sessionId: number | null) => {
+      abortRef.current?.abort();
+      abortRef.current = null;
+      resetStreamState();
+      setSendingChat(false);
+      setActiveSessionId(sessionId);
+      sessionRef.current = sessionId;
+      stickToBottomRef.current = true;
+      if (sessionId === null) {
+        setMessages([]);
+        return;
+      }
+      try {
+        const res = await aiChat.getMessages(sessionId);
+        setMessages(res.data ?? []);
+      } catch {
+        setMessages([]);
+      }
+    },
+    [resetStreamState]
+  );
+
+  // The session id arrives through the URL on first render, so it is already in
+  // state; only the history has to be fetched.
+  useEffect(() => {
+    if (!initialSession) return;
+    const id = Number(initialSession);
+    if (Number.isNaN(id)) return;
+
+    let cancelled = false;
+    sessionRef.current = id;
+    aiChat
+      .getMessages(id)
+      .then((res) => {
+        if (!cancelled) setMessages(res.data ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setMessages([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialSession]);
+
+  // Never leave a request running after the page is gone.
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+    };
+  }, []);
+
+  // Follow the answer while it streams, but only when the reader is already at
+  // the bottom. Scrolling up to read earlier text must not be fought.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || !stickToBottomRef.current) return;
+    el.scrollTop = el.scrollHeight;
+  }, [messages, streamingText, streamPhase]);
+
+  const handleScroll = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    stickToBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 96;
+  }, []);
+
+  const handleStop = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+  }, []);
+
+  /**
+   * Run one turn of the conversation.
+   *
+   * `retry` asks the backend for a fresh answer to a question it already
+   * stored. On success the local list is reconciled with the server, which
+   * also repairs any rows left over from the failed attempt.
+   */
+  const runStream = useCallback(
+    async (prompt: string, sessionId: number, retry: boolean) => {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      stopPaint();
+      pendingTextRef.current = "";
+      userPersistedRef.current = false;
+      setStreamingText(null);
+      setStreamFailure(null);
+      setStreamPhase("waiting");
+      setSendingChat(true);
+      stickToBottomRef.current = true;
+
+      let text = "";
+      try {
+        const result = await aiChat.sendMessageStream(sessionId, prompt, {
+          signal: controller.signal,
+          retry,
+          onUserMessage: () => {
+            userPersistedRef.current = true;
+          },
+          onChunk: (delta) => {
+            pendingTextRef.current += delta;
+            setStreamPhase("streaming");
+            schedulePaint();
+          },
+        });
+
+        stopPaint();
+        text = result.content;
+        pendingTextRef.current = text;
+
+        // The reader may have switched sessions while this ran. Never append
+        // into a list that no longer belongs to this session.
+        if (sessionRef.current === sessionId && (result.assistantMessage || text)) {
+          const final = result.assistantMessage ?? localAssistant(text);
+          setMessages((prev) => [...prev, final]);
+        }
+
+        setStreamingText(null);
+        setStreamPhase("idle");
+
+        if (retry) {
+          // Make the list match the database after a recovered failure.
+          aiChat
+            .getMessages(sessionId)
+            .then((res) => {
+              if (sessionRef.current === sessionId) setMessages(res.data ?? []);
+            })
+            .catch(() => {
+              // keep the locally appended answer
+            });
+        }
+      } catch (err) {
+        stopPaint();
+        const partial = pendingTextRef.current;
+
+        if (sessionRef.current !== sessionId) {
+          // The stream was cancelled because the reader moved on.
+          return;
+        }
+
+        if (isAbortError(err)) {
+          // Stopped by the user: keep what arrived instead of dropping it.
+          if (partial) setMessages((prev) => [...prev, localAssistant(partial)]);
+          pendingTextRef.current = "";
+          setStreamingText(null);
+          setStreamFailure(null);
+          setStreamPhase("idle");
+          return;
+        }
+
+        const message =
+          err instanceof Error && err.message
+            ? err.message
+            : "The response could not be completed. Please retry.";
+        setStreamingText(partial || null);
+        setStreamFailure({
+          message,
+          prompt,
+          partial,
+          // Received text proves the server stored the question already.
+          retry: userPersistedRef.current || partial.length > 0,
+        });
+        setStreamPhase("error");
+      } finally {
+        if (abortRef.current === controller) abortRef.current = null;
+        setSendingChat(false);
+      }
+    },
+    [schedulePaint, stopPaint]
+  );
+
+  const handleSendChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = chatInput.trim();
+    if (!text || sendingChat) return;
+
+    setChatInput("");
+    setStreamFailure(null);
+
+    const optimisticMsg: ChatMessage = {
+      id: Date.now(),
+      role: "user",
+      content: text,
+      created_at: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, optimisticMsg]);
+
+    let sid = activeSessionId;
+    if (sid === null) {
+      setSendingChat(true);
+      try {
+        const created = await aiChat.createSession(text.slice(0, 60));
+        sid = created.data.id;
+        setActiveSessionId(sid);
+        sessionRef.current = sid;
+        setRefreshKey((k) => k + 1);
+      } catch (err) {
+        // Nothing reached the server, so drop the optimistic question and give
+        // the text back instead of leaving a message that will never be answered.
+        setMessages((prev) => prev.filter((m) => m.id !== optimisticMsg.id));
+        setChatInput(text);
+        setSendingChat(false);
+        toast(
+          err instanceof Error ? err.message : "Could not start a new chat",
+          "error"
+        );
+        return;
+      }
+    }
+
+    await runStream(text, sid, false);
+  };
+
+  const handleRetry = useCallback(() => {
+    const failure = streamFailure;
+    const sid = activeSessionId;
+    if (!failure || sid === null) return;
+    void runStream(failure.prompt, sid, failure.retry);
+  }, [activeSessionId, runStream, streamFailure]);
+
+  const handleDismissFailure = useCallback(() => {
+    resetStreamState();
+  }, [resetStreamState]);
+
+  const busy = streamPhase === "waiting" || streamPhase === "streaming";
+  const showStreamBubble = busy || (streamPhase === "error" && streamingText !== null);
+
+  return (
+    <div className="h-dvh flex flex-col overflow-hidden">
+      <TopBar />
+      <div className="flex flex-1 min-h-0">
+        <AppSidebar
+          activeSessionId={activeSessionId}
+          onSelectSession={handleSelectSession}
+          refreshKey={refreshKey}
+        />
+        <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 flex flex-col overflow-y-auto">
+          <div className="flex-1 flex flex-col max-w-[820px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 min-h-0">
+            {activeSessionId !== null || messages.length > 0 ? (
+              <div className="flex-1 flex flex-col min-h-0">
+                <div
+                  ref={scrollRef}
+                  onScroll={handleScroll}
+                  role="log"
+                  aria-live="polite"
+                  aria-busy={busy}
+                  className="flex-1 overflow-y-auto space-y-4 mb-6"
+                >
+                  {messages.map((m) => (
+                    <div
+                      key={m.id}
+                      className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
+                    >
+                      <div
+                        className={`max-w-[80%] rounded-2xl px-4 py-3 text-[14.5px] leading-relaxed ${
+                          m.role === "user"
+                            ? "bg-navy text-white whitespace-pre-wrap"
+                            : "bg-white border border-sutra-line text-sutra-ink chat-markdown"
+                        }`}
+                      >
+                        {m.role === "user" ? (
+                          m.content
+                        ) : m.content.trim() ? (
+                          <Markdown>{m.content}</Markdown>
+                        ) : (
+                          // Older rows can hold an empty answer; say so instead of
+                          // showing a blank bubble.
+                          <span className="text-sutra-ink-3 italic">This reply was empty</span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+
+                  {showStreamBubble && (
+                    <div className="flex flex-col items-start gap-1.5">
+                      <div className="max-w-[80%] rounded-2xl px-4 py-3 text-[14.5px] leading-relaxed bg-white border border-sutra-line text-sutra-ink chat-markdown">
+                        {streamingText && streamingText.trim() ? (
+                          <>
+                            <Markdown>{streamingText}</Markdown>
+                            <span
+                              aria-hidden="true"
+                              className="inline-block w-[7px] h-[15px] ml-0.5 bg-navy/60 animate-pulse align-text-bottom"
+                            />
+                          </>
+                        ) : (
+                          <span className="text-sutra-ink-3 text-[13.5px]">
+                            Reading the question
+                            <span className="animate-pulse">.</span>
+                            <span className="animate-pulse">.</span>
+                            <span className="animate-pulse">.</span>
+                          </span>
+                        )}
+                      </div>
+                      {busy && (
+                        <button
+                          type="button"
+                          onClick={handleStop}
+                          className="ml-1 text-[12px] text-sutra-ink-3 hover:text-navy underline underline-offset-2 cursor-pointer"
+                        >
+                          Stop generating
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {streamFailure && (
+                    <div className="flex justify-start">
+                      <div
+                        role="alert"
+                        className="max-w-[80%] rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-900"
+                      >
+                        <p className="font-semibold">Response interrupted</p>
+                        <p className="mt-1 text-red-800/90">{streamFailure.message}</p>
+                        <div className="mt-2.5 flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={handleRetry}
+                            className="rounded-lg bg-navy text-white px-3 py-1.5 text-[12.5px] font-medium hover:bg-navy-dark cursor-pointer"
+                          >
+                            Retry
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleDismissFailure}
+                            className="rounded-lg px-3 py-1.5 text-[12.5px] font-medium text-red-900 hover:bg-red-100 cursor-pointer"
+                          >
+                            Dismiss
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <p className="text-[11.5px] text-sutra-ink-3 text-center mb-2">
+                  Sutra can make mistakes. Check important info.
+                </p>
+                <form onSubmit={handleSendChat} className="flex items-center gap-2 bg-white border border-sutra-line rounded-full px-4 py-2 shadow-sm">
+                  <input
+                    type="text"
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    placeholder={busy ? "Generating a response" : "Ask Sutra"}
+                    className="flex-1 bg-transparent border-0 text-[15px] text-sutra-ink placeholder:text-sutra-ink-3 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!chatInput.trim() || sendingChat}
+                    aria-label="Send message"
+                    className="w-8 h-8 rounded-full bg-navy text-white grid place-items-center disabled:opacity-40 cursor-pointer"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+                      <line x1="12" y1="19" x2="12" y2="5" />
+                      <polyline points="5 12 12 5 19 12" />
+                    </svg>
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <div className="flex-1 flex flex-col items-center justify-center py-10">
+                <h1 className="text-[24px] sm:text-[30px] font-semibold tracking-tight text-sutra-ink text-center mb-6">
+                  What&apos;s on the agenda today?
+                </h1>
+                <form onSubmit={handleSendChat} className="w-full max-w-[680px] flex items-center gap-2 bg-white border border-sutra-line rounded-full px-4 py-2.5 shadow-sm mb-8">
+                  <input
+                    type="text"
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    placeholder="Ask Sutra"
+                    className="flex-1 bg-transparent border-0 text-[15px] text-sutra-ink placeholder:text-sutra-ink-3 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!chatInput.trim() || sendingChat}
+                    aria-label="Send message"
+                    className="w-8 h-8 rounded-full bg-navy text-white grid place-items-center disabled:opacity-40 cursor-pointer"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+                      <line x1="12" y1="19" x2="12" y2="5" />
+                      <polyline points="5 12 12 5 19 12" />
+                    </svg>
+                  </button>
+                </form>
+              </div>
+            )}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}

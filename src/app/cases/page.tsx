@@ -1,12 +1,10 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import TopBar from "@/components/TopBar";
-import AppSidebar from "@/components/AppSidebar";
+import AppShell from "@/components/AppShell";
 import Link from "next/link";
-import Markdown from "react-markdown";
 import Button, { Spinner } from "@/components/ui/Button";
-import { judicialCases, aiChat, type JudicialCase, type ChatMessage } from "@/lib/api";
+import { judicialCases, type JudicialCase } from "@/lib/api";
 import { useNotify } from "@/components/ui/Notify";
 
 export default function CasesPage() {
@@ -19,85 +17,6 @@ export default function CasesPage() {
   const [newCaseNumber, setNewCaseNumber] = useState("");
   const [creating, setCreating] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
-
-  // Sutra AI Chat state
-  const [activeView, setActiveView] = useState<"chat" | "cases">("chat");
-  const [activeSessionId, setActiveSessionId] = useState<number | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [chatInput, setChatInput] = useState("");
-  const [sendingChat, setSendingChat] = useState(false);
-  const [streamingText, setStreamingText] = useState<string | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
-
-  const handleSelectSession = async (sessionId: number | null) => {
-    setActiveSessionId(sessionId);
-    if (sessionId === null) {
-      setMessages([]);
-      return;
-    }
-    try {
-      const res = await aiChat.getMessages(sessionId);
-      setMessages(res.data ?? []);
-    } catch {
-      setMessages([]);
-    }
-  };
-
-  const handleSendChat = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const text = chatInput.trim();
-    if (!text || sendingChat) return;
-    setSendingChat(true);
-    setChatInput("");
-    const optimisticMsg: ChatMessage = {
-      id: Date.now(),
-      role: "user",
-      content: text,
-      created_at: new Date().toISOString(),
-    };
-    setMessages((prev) => [...prev, optimisticMsg]);
-    try {
-      let sid = activeSessionId;
-      if (sid === null) {
-        const created = await aiChat.createSession(text.slice(0, 60));
-        sid = created.data.id;
-        setActiveSessionId(sid);
-        setRefreshKey((k) => k + 1);
-      }
-      let accumulated = "";
-      let finalMsg: ChatMessage | undefined;
-      await aiChat.sendMessageStream(
-        sid,
-        text,
-        (chunk) => {
-          accumulated += chunk;
-          setStreamingText(accumulated);
-        },
-        (assistantMsg) => {
-          finalMsg = assistantMsg;
-        }
-      );
-      setStreamingText(null);
-      if (finalMsg) {
-        setMessages((prev) => [...prev, finalMsg!]);
-      } else if (accumulated) {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: Date.now() + 1,
-            role: "assistant",
-            content: accumulated,
-            created_at: new Date().toISOString(),
-          },
-        ]);
-      }
-    } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to send message", "error");
-    } finally {
-      setSendingChat(false);
-      setStreamingText(null);
-    }
-  };
 
   const fetchCases = useCallback(() => {
     judicialCases
@@ -161,103 +80,8 @@ export default function CasesPage() {
   };
 
   return (
-    <div className="h-dvh flex flex-col overflow-hidden">
-      <TopBar />
-      <div className="flex flex-1 min-h-0">
-        <AppSidebar
-          activeSessionId={activeSessionId}
-          onSelectSession={handleSelectSession}
-          activeView={activeView}
-          onSelectView={setActiveView}
-          refreshKey={refreshKey}
-        />
-        <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 flex flex-col overflow-y-auto">
-          {activeView === "chat" ? (
-            <div className="flex-1 flex flex-col max-w-[820px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 min-h-0">
-          {activeSessionId !== null || messages.length > 0 ? (
-            <div className="flex-1 flex flex-col min-h-0">
-              <div className="flex-1 overflow-y-auto space-y-4 mb-6">
-                {messages.map((m) => (
-                  <div
-                    key={m.id}
-                    className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
-                  >
-                    <div
-                      className={`max-w-[80%] rounded-2xl px-4 py-3 text-[14.5px] leading-relaxed ${
-                        m.role === "user"
-                          ? "bg-navy text-white whitespace-pre-wrap"
-                          : "bg-white border border-sutra-line text-sutra-ink chat-markdown"
-                      }`}
-                    >
-                      {m.role === "user" ? m.content : <Markdown>{m.content}</Markdown>}
-                    </div>
-                  </div>
-                ))}
-                {(sendingChat || streamingText !== null) && (
-                  <div className="flex justify-start">
-                    <div className="max-w-[80%] rounded-2xl px-4 py-3 text-[14.5px] leading-relaxed bg-white border border-sutra-line text-sutra-ink chat-markdown">
-                      {streamingText ? (
-                        <Markdown>{streamingText}</Markdown>
-                      ) : (
-                        <span className="inline-block w-2 h-4 bg-navy/70 animate-pulse align-middle" />
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <form onSubmit={handleSendChat} className="flex items-center gap-2 bg-white border border-sutra-line rounded-full px-4 py-2 shadow-sm">
-                <input
-                  type="text"
-                  value={chatInput}
-                  onChange={(e) => setChatInput(e.target.value)}
-                  placeholder="Ask Sutra"
-                  className="flex-1 bg-transparent border-0 text-[15px] text-sutra-ink placeholder:text-sutra-ink-3 focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={!chatInput.trim() || sendingChat}
-                  aria-label="Send message"
-                  className="w-8 h-8 rounded-full bg-navy text-white grid place-items-center disabled:opacity-40 cursor-pointer"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
-                    <line x1="12" y1="19" x2="12" y2="5" />
-                    <polyline points="5 12 12 5 19 12" />
-                  </svg>
-                </button>
-              </form>
-            </div>
-          ) : (
-            <div className="flex-1 flex flex-col items-center justify-center py-10">
-              <h1 className="text-[24px] sm:text-[30px] font-semibold tracking-tight text-sutra-ink text-center mb-6">
-                What&apos;s on the agenda today?
-              </h1>
-              <form onSubmit={handleSendChat} className="w-full max-w-[680px] flex items-center gap-2 bg-white border border-sutra-line rounded-full px-4 py-2.5 shadow-sm mb-8">
-                <input
-                  type="text"
-                  value={chatInput}
-                  onChange={(e) => setChatInput(e.target.value)}
-                  placeholder="Ask Sutra"
-                  className="flex-1 bg-transparent border-0 text-[15px] text-sutra-ink placeholder:text-sutra-ink-3 focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={!chatInput.trim() || sendingChat}
-                  aria-label="Send message"
-                  className="w-8 h-8 rounded-full bg-navy text-white grid place-items-center disabled:opacity-40 cursor-pointer"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
-                    <line x1="12" y1="19" x2="12" y2="5" />
-                    <polyline points="5 12 12 5 19 12" />
-                  </svg>
-                </button>
-              </form>
-            </div>
-          )}
-
-            </div>
-          ) : (
-            <div className="max-w-[940px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-21">
+    <AppShell>
+      <main id="main-content" tabIndex={-1} className="max-w-[940px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-21">
           <div className="flex items-center justify-end mb-4">
             <button
               onClick={() => setShowNew(!showNew)}
@@ -449,11 +273,8 @@ export default function CasesPage() {
           )}
         </div>
         </>}
-            </div>
-          )}
-        </main>
-      </div>
-    </div>
+      </main>
+    </AppShell>
   );
 }
 
