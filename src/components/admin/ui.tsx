@@ -140,19 +140,102 @@ export function FilterSelect({
   allLabel?: string;
   className?: string;
 } & Omit<SelectHTMLAttributes<HTMLSelectElement>, "value" | "onChange" | "children">) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, [open]);
+
+  const selectedLabel =
+    value === ""
+      ? allLabel ?? "Select..."
+      : options.find((o) => o.value === value)?.label ?? value;
+
+  const q = query.trim().toLowerCase();
+  const filtered = q
+    ? options.filter((o) => o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q))
+    : options;
+
   return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className={`h-[42px] rounded-xl border border-sutra-line bg-white px-3 text-[14px] text-sutra-ink outline-none focus:border-focus cursor-pointer ${className}`}
-    >
-      {allLabel !== undefined && <option value="">{allLabel}</option>}
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
+    <div ref={containerRef} className={`relative inline-block ${className}`}>
+      <button
+        type="button"
+        onClick={() => {
+          setOpen((v) => !v);
+          setQuery("");
+        }}
+        className={`h-[42px] rounded-xl border bg-white px-3 text-[14px] text-sutra-ink outline-none flex items-center justify-between gap-2 min-w-[130px] max-w-[220px] cursor-pointer transition-colors ${
+          open ? "border-navy" : "border-sutra-line hover:border-navy/40"
+        }`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+      >
+        <span className="truncate">{selectedLabel}</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`w-3.5 h-3.5 flex-none text-sutra-ink-3 transition-transform ${open ? "rotate-180" : ""}`}>
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+
+      {open && (
+        <div className="absolute left-0 top-[calc(100%+4px)] z-30 w-60 bg-white border border-sutra-line rounded-xl shadow-lg overflow-hidden">
+          <div className="p-2 border-b border-sutra-line/70">
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search..."
+              autoFocus
+              className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-sutra-line bg-[#F9FAFB] text-sutra-ink placeholder:text-sutra-ink-3 focus:outline-none focus:border-navy"
+            />
+          </div>
+          <div className="max-h-56 overflow-y-auto py-1" role="listbox">
+            {allLabel !== undefined && (!q || allLabel.toLowerCase().includes(q)) && (
+              <button
+                type="button"
+                onClick={() => {
+                  onChange("");
+                  setOpen(false);
+                }}
+                className={`w-full text-left px-3 py-1.5 text-[13px] truncate cursor-pointer transition-colors ${
+                  value === "" ? "bg-tint text-navy font-semibold" : "text-sutra-ink-2 hover:bg-[#F9FAFB]"
+                }`}
+              >
+                {allLabel}
+              </button>
+            )}
+            {filtered.length === 0 ? (
+              <div className="px-3 py-2 text-[12.5px] text-sutra-ink-3">No matches</div>
+            ) : (
+              filtered.map((o) => (
+                <button
+                  key={o.value}
+                  type="button"
+                  onClick={() => {
+                    onChange(o.value);
+                    setOpen(false);
+                  }}
+                  className={`w-full text-left px-3 py-1.5 text-[13px] truncate cursor-pointer transition-colors ${
+                    value === o.value ? "bg-tint text-navy font-semibold" : "text-sutra-ink-2 hover:bg-[#F9FAFB]"
+                  }`}
+                  title={o.label}
+                >
+                  {o.label}
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

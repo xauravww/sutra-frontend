@@ -230,66 +230,70 @@ export default function LibraryPage() {
   return (
     <AppShell>
       <main className="max-w-[940px] mx-auto px-4 sm:px-6 py-2 sm:py-4">
-        <div className="mb-5">
-          <p className="text-[12px] font-bold uppercase tracking-widest text-navy mb-2">Knowledge base</p>
-          <h1 className="text-[28px] sm:text-[34px] font-bold tracking-tight text-sutra-ink">Library</h1>
-          <p className="text-[14px] sm:text-[15px] text-sutra-ink-3 mt-1">
-            Case-law corpus documents — search, filter and sort, then open the judgment.
-          </p>
-          {quota && (
-            <p className="text-[12px] text-sutra-ink-3 mt-1">
-              Downloads left today: <b className="text-navy">{quota.remaining}</b> / {quota.limit}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h1 className="text-[22px] sm:text-[26px] font-bold tracking-tight text-sutra-ink leading-tight">Library</h1>
+            <p className="text-[13px] text-sutra-ink-3 mt-0.5">
+              Case-law corpus documents: search, filter and sort, then open the judgment.
             </p>
-          )}
-          <div className="mt-3 rounded-xl border border-sutra-line bg-tint/40 px-3.5 py-2.5 text-[12.5px] text-sutra-ink-2">
-            Note: each generated download link stays valid for 1 hour from creation. Reusing a saved link within that window does not consume extra daily quota.
           </div>
+          {quota && (
+            <div
+              className="inline-flex items-center gap-1.5 rounded-full border border-sutra-line bg-white px-3 py-1 text-[12px] text-sutra-ink-2"
+              title="Each generated download link stays valid for 1 hour from creation. Reusing a saved link within that window does not consume extra daily quota."
+            >
+              <span>Downloads left today: <b className="text-navy">{quota.remaining}</b> / {quota.limit}</span>
+              <span className="text-sutra-ink-3 cursor-help" aria-label="Download link info">ⓘ</span>
+            </div>
+          )}
         </div>
 
         <section className="bg-white border border-sutra-line rounded-2xl p-4 sm:p-5">
-          <div className="flex flex-wrap items-center gap-3 mb-4">
+          <div className="mb-3">
             <SearchInput
               value={search}
               onChange={setSearch}
               placeholder="Search citation, title or parties..."
-              className="flex-1 min-w-[220px]"
+              className="w-full"
             />
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5 mb-4">
             <FilterSelect
-              value={sortBy}
-              onChange={pickSort}
-              options={CORPUS_SORT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
-              allLabel="Sort"
+              value={`${sortBy}:${sortDir}`}
+              onChange={(v) => {
+                if (!v) return;
+                const [by, dir] = v.split(":");
+                pickSort(by);
+                setSortDir(dir === "asc" ? "asc" : "desc");
+              }}
+              options={CORPUS_SORT_OPTIONS.flatMap((o) => [
+                { value: `${o.value}:desc`, label: `${o.label} (Z→A ↓)` },
+                { value: `${o.value}:asc`, label: `${o.label} (A→Z ↑)` },
+              ])}
             />
-            <button
-              onClick={() => setSortDir((d) => (d === "asc" ? "desc" : "asc"))}
-              className="h-[42px] px-3 rounded-xl border border-sutra-line bg-white text-sutra-ink-2 text-[13px] font-semibold hover:border-navy/40 hover:text-navy transition-colors"
-              title={sortDir === "asc" ? "Ascending" : "Descending"}
-            >
-              {sortDir === "asc" ? "A→Z ↑" : "Z→A ↓"}
-            </button>
             {(facets?.court_types?.length ?? 0) > 0 && (
-              <FilterSelect value={courtType} onChange={setCourtType} options={toOptions(facets?.court_types)} allLabel="All court types" />
+              <FilterSelect value={courtType} onChange={setCourtType} options={toOptions(facets?.court_types)} allLabel="Court Level" />
             )}
             {(facets?.courts?.length ?? 0) > 0 && (
-              <FilterSelect value={court} onChange={setCourt} options={toOptions(facets?.courts)} allLabel="All courts" />
+              <FilterSelect value={court} onChange={setCourt} options={toOptions(facets?.courts)} allLabel="Specific Court" />
             )}
             {(facets?.case_types?.length ?? 0) > 0 && (
-              <FilterSelect value={caseType} onChange={setCaseType} options={toOptions(facets?.case_types)} allLabel="All case types" />
+              <FilterSelect value={caseType} onChange={setCaseType} options={toOptions(facets?.case_types)} allLabel="Case Type" />
             )}
             {(facets?.states?.length ?? 0) > 0 && (
-              <FilterSelect value={stateFilter} onChange={setStateFilter} options={toOptions(facets?.states)} allLabel="All states" />
+              <FilterSelect value={stateFilter} onChange={setStateFilter} options={toOptions(facets?.states)} allLabel="State" />
             )}
             {(facets?.judges?.length ?? 0) > 0 && (
-              <FilterSelect value={judge} onChange={setJudge} options={toOptions(facets?.judges)} allLabel="All judges" />
+              <FilterSelect value={judge} onChange={setJudge} options={toOptions(facets?.judges)} allLabel="Judge" />
             )}
             {years.length > 0 && (
-              <FilterSelect value={year} onChange={setYear} options={years.map((y) => ({ value: y, label: y }))} allLabel="All years" />
+              <FilterSelect value={year} onChange={setYear} options={years.map((y) => ({ value: y, label: y }))} allLabel="Year" />
             )}
             {year && (
-              <FilterSelect value={month} onChange={setMonth} options={MONTH_LABELS.map((label, i) => ({ value: String(i + 1), label }))} allLabel="All months" />
+              <FilterSelect value={month} onChange={setMonth} options={MONTH_LABELS.map((label, i) => ({ value: String(i + 1), label }))} allLabel="Month" />
             )}
             {(facets?.bench_types?.length ?? 0) > 0 && (
-              <FilterSelect value={benchType} onChange={setBenchType} options={toOptions(facets?.bench_types)} allLabel="All bench sizes" />
+              <FilterSelect value={benchType} onChange={setBenchType} options={toOptions(facets?.bench_types)} allLabel="Bench Size" />
             )}
             {(facets?.benches?.length ?? 0) > 0 && (
               <FilterSelect value={bench} onChange={setBench} options={toOptions(facets?.benches)} allLabel="All benches" />
@@ -310,8 +314,8 @@ export default function LibraryPage() {
             <ErrorState title="Couldn't load documents" message={loadError} />
           ) : items.length === 0 ? (
             <EmptyState
-              title="No matching documents"
-              description="No published case-law documents match your search and filters."
+              title="We're updating our knowledge base"
+              description="This topic isn't in our published library yet. We're actively adding new precedents and resources, try adjusting your search or check back soon."
             />
           ) : (
             <>
