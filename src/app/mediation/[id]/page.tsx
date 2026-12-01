@@ -85,6 +85,7 @@ export default function MediationSessionPage() {
   const [chatInput, setChatInput] = useState("");
   const [chatMessages, setChatMessages] = useState<{ role: string; content: string }[]>([]);
   const [chatLoading, setChatLoading] = useState(false);
+  const [refViewer, setRefViewer] = useState<{ title: string; url: string } | null>(null);
   const chatEnd = useRef<HTMLDivElement>(null);
   type FileStatus = "pending" | "uploading" | "done" | "error";
   const [files, setFiles] = useState<{ id: string; file: File; party: "A" | "B" | "both"; preview: string | null; status: FileStatus }[]>([]);
@@ -657,7 +658,15 @@ export default function MediationSessionPage() {
                                 </div>
                                 {sc.outcome && <p className="text-[13px] text-sutra-ink-2"><span className="font-semibold text-sutra-ink">Outcome:</span> {sc.outcome}</p>}
                                 {sc.excerpt && <p className="text-[12px] sm:text-[13px] text-sutra-ink-3 leading-relaxed line-clamp-3">{sc.excerpt}</p>}
-                                {sc.pdf_url && <a href={sc.pdf_url} target="_blank" rel="noreferrer" className="inline-flex text-[12px] font-semibold text-navy hover:underline">Open reference PDF</a>}
+                                {sc.pdf_url && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setRefViewer({ title: sc.title || sc.case_title || "Reference Case", url: sc.pdf_url })}
+                                    className="inline-flex text-[12px] font-semibold text-navy hover:underline cursor-pointer"
+                                  >
+                                    Open reference PDF
+                                  </button>
+                                )}
                               </div>
                             ))}
                           </div>
@@ -896,6 +905,41 @@ export default function MediationSessionPage() {
           </main>
         </div>
       </div>
+
+      {refViewer && (
+        <div className="fixed inset-0 z-[60] flex flex-col bg-[#F7F8FB]" role="dialog" aria-modal="true" aria-label={refViewer.title}>
+          <TopBar />
+          <div className="flex items-center gap-3 px-4 sm:px-6 py-3 border-b border-sutra-line bg-white flex-none">
+            <button
+              type="button"
+              onClick={() => setRefViewer(null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sutra-line bg-white text-[13px] font-semibold text-sutra-ink hover:bg-slate-50 transition-colors cursor-pointer flex-none"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+                <path d="M19 12H5M12 19l-7-7 7-7" />
+              </svg>
+              Back
+            </button>
+            <div className="min-w-0 flex-1">
+              <h4 className="text-[15px] font-bold text-sutra-ink truncate">{refViewer.title}</h4>
+              <p className="text-[12.5px] text-sutra-ink-3">Reference case document</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRefViewer(null)}
+              className="flex-none w-9 h-9 rounded-lg border border-sutra-line bg-white text-sutra-ink-3 grid place-items-center hover:text-red-600 hover:border-red-300 hover:bg-red-50 transition-colors cursor-pointer"
+              aria-label="Close reference viewer"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="w-[18px] h-[18px]">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <div className="flex-1 min-h-0 bg-white">
+            <iframe src={refViewer.url} title={refViewer.title} className="w-full h-full border-0" />
+          </div>
+        </div>
+      )}
 
       {/* ═══ Chat FAB — hidden while the panel is open, which carries its own
           close button; showing a second X here made two. ═══ */}
