@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from "react";
 import TopBar from "@/components/TopBar";
+import AppSidebar from "@/components/AppSidebar";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
@@ -193,9 +194,12 @@ export default function MediationDirectoryPage() {
   };
 
   return (
-    <div className="min-h-dvh">
+    <div className="h-dvh flex flex-col overflow-hidden">
       <TopBar />
-      <main id="main-content" tabIndex={-1} className="max-w-[940px] mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-21">
+      <div className="flex flex-1 min-h-0">
+        <AppSidebar />
+        <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 overflow-y-auto">
+          <div className="max-w-[1100px] mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-21">
         {/* Page header */}
         <div className="flex items-end justify-between gap-4 flex-wrap mb-6">
           <div>
@@ -602,7 +606,9 @@ export default function MediationDirectoryPage() {
         </div>
 
         </>}
-      </main>
+          </div>
+        </main>
+      </div>
 
       {/* Act Info Modal (PANEL-03) */}
       {showActInfo && (

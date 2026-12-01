@@ -908,13 +908,16 @@ export default function CaseDetailPage() {
     listLength(caseData.court_history) > 0;
   const showAnalysisLoading = isProcessing && !isStructured && !caseHasStructuredContent;
   const getDocumentAnalysisState = (doc: JudicialDocument): DocumentAnalysisState => {
-    const hasSummaries = (doc.page_summaries?.length ?? 0) > 0;
+    const summaries = doc.page_summaries ?? [];
+    const hasSummaries = summaries.some((p: { status?: string }) => p?.status !== "failed");
+    const allSummariesFailed = summaries.length > 0 && !hasSummaries;
     const mapped = documentAnalysis[doc.id];
     // A live per-doc operation (isProcessing false) wins so the in-flight
     // spinner shows. Otherwise already-summarised docs are "complete" even
     // while the case-level structure is regenerating or after a reload mid-run
     // (the mount-time map marks docs analyzing/pending even though they're done).
     if (mapped && (!isProcessing || !hasSummaries)) return mapped;
+    if (allSummariesFailed) return "failed";
     if (hasSummaries || isStructured) return "complete";
     if (isProcessing) return "analyzing";
     if (caseData.status === "failed") return "failed";

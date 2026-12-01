@@ -249,7 +249,7 @@ export default function AdminPackagesPage() {
                   <p className="text-[24px] font-bold tracking-tight text-sutra-ink">
                     {fmtMoney(p.price_yearly ?? p.price_monthly)}
                     <span className="text-[12px] font-medium text-sutra-ink-3">
-                      {p.price_yearly ? "/year" : f.per_unit ? `/${f.per_unit}` : "/month"}
+                      {p.price_yearly ? "/year" : f.per_unit ? (f.per_unit.startsWith("/") ? f.per_unit : `/${f.per_unit}`) : "/month"}
                     </span>
                   </p>
                   {p.price_yearly != null && (

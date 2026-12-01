@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import TopBar from "@/components/TopBar";
+import AppSidebar from "@/components/AppSidebar";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { mediation, type MediationSession } from "@/lib/api";
@@ -243,8 +244,12 @@ export default function MediationSessionPage() {
         errCount += 1;
       }
     }
-    // Refresh session to get uploaded docs from database
-    try { const r = await mediation.get(sessionId); setSession(r.data); } catch {}
+    // Refresh session to get uploaded docs from database, then clear completed staged files
+    try {
+      const r = await mediation.get(sessionId);
+      setSession(r.data);
+      setFiles(prev => prev.filter(p => p.status !== "done"));
+    } catch {}
     // Skippable "uploaded — generate analysis" notice (DOC-02) on a clean run.
     if (okCount > 0 && errCount === 0) {
       setUploadNotice(true);
@@ -326,9 +331,12 @@ export default function MediationSessionPage() {
   };
 
   return (
-    <div className="min-h-dvh flex flex-col">
+    <div className="h-dvh flex flex-col overflow-hidden">
       <TopBar />
-      <main id="main-content" tabIndex={-1} className="flex-1 max-w-[1100px] mx-auto px-4 sm:px-6 py-5 sm:py-8 pb-28 sm:pb-8 w-full">
+      <div className="flex flex-1 min-h-0">
+        <AppSidebar />
+        <div className="flex-1 min-w-0 overflow-y-auto">
+          <main id="main-content" tabIndex={-1} className="max-w-[1100px] mx-auto px-4 sm:px-6 py-5 sm:py-8 pb-28 sm:pb-8 w-full">
         {/* Back / refresh row */}
         <div className="flex items-center justify-between gap-3 mb-4 sm:mb-5">
           <Link href="/mediation" className="inline-flex items-center gap-1.5 text-navy font-semibold text-[13px] sm:text-[14px] no-underline hover:text-navy-dark transition-colors group">
@@ -885,7 +893,9 @@ export default function MediationSessionPage() {
             )}
           </div>
         </div>
-      </main>
+          </main>
+        </div>
+      </div>
 
       {/* ═══ Chat FAB — hidden while the panel is open, which carries its own
           close button; showing a second X here made two. ═══ */}
