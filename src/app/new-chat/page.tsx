@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import TopBar from "@/components/TopBar";
 import AppSidebar from "@/components/AppSidebar";
 import { aiChat, isAbortError, type ChatMessage } from "@/lib/api";
@@ -48,6 +49,7 @@ function NewChatContent() {
   const [streamingText, setStreamingText] = useState<string | null>(null);
   const [streamFailure, setStreamFailure] = useState<StreamFailure | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [copiedId, setCopiedId] = useState<number | null>(null);
 
   // One in-flight stream at a time. Aborting the controller stops the request.
   const abortRef = useRef<AbortController | null>(null);
@@ -311,6 +313,34 @@ function NewChatContent() {
     void runStream(failure.prompt, sid, failure.retry);
   }, [activeSessionId, runStream, streamFailure]);
 
+  const handleCopy = useCallback(async (id: number, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId((curr) => (curr === id ? null : curr)), 1800);
+    } catch {
+      toast("Could not copy message", "error");
+    }
+  }, [toast]);
+
+  const handleRegenerate = useCallback(
+    (assistantIndex: number) => {
+      const sid = activeSessionId;
+      if (sid === null || sendingChat) return;
+      let prevUserPrompt = "";
+      for (let i = assistantIndex - 1; i >= 0; i--) {
+        if (messages[i]?.role === "user") {
+          prevUserPrompt = messages[i].content;
+          break;
+        }
+      }
+      if (!prevUserPrompt) return;
+      setMessages((prev) => prev.filter((_, idx) => idx !== assistantIndex));
+      void runStream(prevUserPrompt, sid, true);
+    },
+    [activeSessionId, messages, runStream, sendingChat]
+  );
+
   const handleDismissFailure = useCallback(() => {
     resetStreamState();
   }, [resetStreamState]);
@@ -342,37 +372,100 @@ function NewChatContent() {
                   aria-busy={busy}
                   className="flex-1 overflow-y-auto space-y-4 mb-6"
                 >
-                  {messages.map((m) => (
-                    <div
-                      key={m.id}
-                      className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
-                    >
+                  {messages.map((m, idx) => {
+                    const citations = Array.isArray(m.citations)
+                      ? (m.citations as Array<{ title?: string; url?: string }>).filter((c) => c?.title)
+                      : [];
+                    const isLastAssistant = m.role === "assistant" && idx === messages.length - 1;
+                    return (
                       <div
-                        className={`max-w-[80%] rounded-2xl px-4 py-3 text-[14.5px] leading-relaxed ${
-                          m.role === "user"
-                            ? "bg-navy text-white whitespace-pre-wrap"
-                            : "bg-white border border-sutra-line text-sutra-ink chat-markdown"
-                        }`}
+                        key={m.id}
+                        className={`group flex flex-col ${m.role === "user" ? "items-end" : "items-start"}`}
                       >
-                        {m.role === "user" ? (
-                          m.content
-                        ) : m.content.trim() ? (
-                          <Markdown>{m.content}</Markdown>
-                        ) : (
-                          // Older rows can hold an empty answer; say so instead of
-                          // showing a blank bubble.
-                          <span className="text-sutra-ink-3 italic">This reply was empty</span>
+                        <div
+                          className={`max-w-[80%] rounded-2xl px-4 py-3 text-[14.5px] leading-relaxed ${
+                            m.role === "user"
+                              ? "bg-navy text-white whitespace-pre-wrap"
+                              : "bg-white border border-sutra-line text-sutra-ink chat-markdown"
+                          }`}
+                        >
+                          {m.role === "user" ? (
+                            m.content
+                          ) : m.content.trim() ? (
+                            <Markdown remarkPlugins={[remarkGfm]}>{m.content}</Markdown>
+                          ) : (
+                            // Older rows can hold an empty answer; say so instead of
+                            // showing a blank bubble.
+                            <span className="text-sutra-ink-3 italic">This reply was empty</span>
+                          )}
+                        </div>
+
+                        {m.role === "assistant" && citations.length > 0 && (
+                          <div className="mt-1.5 flex flex-wrap gap-1.5 max-w-[80%]">
+                            {citations.map((c, cIdx) => (
+                              <span
+                                key={`${m.id}-cit-${cIdx}`}
+                                className="inline-flex items-center gap-1 rounded-md border border-sutra-line bg-sutra-bg/60 px-2 py-0.5 text-[11px] text-sutra-ink-2"
+                                title={c.title}
+                              >
+                                <span className="font-medium truncate max-w-[240px]">{c.title}</span>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        {m.content.trim() && (
+                          <div className="mt-1 flex items-center gap-2 px-1 opacity-75 group-hover:opacity-100 transition-opacity">
+                            <button
+                              type="button"
+                              onClick={() => void handleCopy(m.id, m.content)}
+                              className="inline-flex items-center gap-1 text-[11.5px] text-sutra-ink-3 hover:text-navy cursor-pointer"
+                              title="Copy message"
+                            >
+                              {copiedId === m.id ? (
+                                <>
+                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 text-emerald-600">
+                                    <polyline points="20 6 9 17 4 12" />
+                                  </svg>
+                                  <span className="text-emerald-600">Copied</span>
+                                </>
+                              ) : (
+                                <>
+                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-3.5 h-3.5">
+                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                                  </svg>
+                                  <span>Copy</span>
+                                </>
+                              )}
+                            </button>
+
+                            {isLastAssistant && !busy && (
+                              <button
+                                type="button"
+                                onClick={() => handleRegenerate(idx)}
+                                className="inline-flex items-center gap-1 text-[11.5px] text-sutra-ink-3 hover:text-navy cursor-pointer"
+                                title="Regenerate response"
+                              >
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-3.5 h-3.5">
+                                  <polyline points="23 4 23 10 17 10" />
+                                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+                                </svg>
+                                <span>Regenerate</span>
+                              </button>
+                            )}
+                          </div>
                         )}
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
 
                   {showStreamBubble && (
                     <div className="flex flex-col items-start gap-1.5">
                       <div className="max-w-[80%] rounded-2xl px-4 py-3 text-[14.5px] leading-relaxed bg-white border border-sutra-line text-sutra-ink chat-markdown">
                         {streamingText && streamingText.trim() ? (
                           <>
-                            <Markdown>{streamingText}</Markdown>
+                            <Markdown remarkPlugins={[remarkGfm]}>{streamingText}</Markdown>
                             <span
                               aria-hidden="true"
                               className="inline-block w-[7px] h-[15px] ml-0.5 bg-navy/60 animate-pulse align-text-bottom"

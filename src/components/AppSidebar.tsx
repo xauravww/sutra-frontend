@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { aiChat, type ChatSession } from "@/lib/api";
+import { useNotify } from "@/components/ui/Notify";
 
 interface AppSidebarProps {
   /** Mobile drawer open state */
@@ -51,6 +52,7 @@ export default function AppSidebar({
   }, []);
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const { confirm } = useNotify();
 
   const isJudiciary = user?.role === "judiciary";
   const isPractitioner = user?.role === "legal_practitioner";
@@ -302,7 +304,13 @@ export default function AppSidebar({
                       type="button"
                       onClick={async (e) => {
                         e.stopPropagation();
-                        if (!window.confirm(`Delete "${s.title}"?`)) return;
+                        const ok = await confirm({
+                          title: "Delete chat",
+                          message: `Delete "${s.title}"? This cannot be undone.`,
+                          confirmLabel: "Delete",
+                          tone: "danger",
+                        });
+                        if (!ok) return;
                         try {
                           await aiChat.deleteSession(s.id);
                           setSessions((prev) => prev.filter((item) => item.id !== s.id));
