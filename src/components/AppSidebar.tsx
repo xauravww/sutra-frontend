@@ -302,6 +302,7 @@ export default function AppSidebar({
                       type="button"
                       onClick={async (e) => {
                         e.stopPropagation();
+                        if (!window.confirm(`Delete "${s.title}"?`)) return;
                         try {
                           await aiChat.deleteSession(s.id);
                           setSessions((prev) => prev.filter((item) => item.id !== s.id));

@@ -16,6 +16,7 @@ export default function CasesPage() {
   const [newTitle, setNewTitle] = useState("");
   const [newCaseNumber, setNewCaseNumber] = useState("");
   const [creating, setCreating] = useState(false);
+  const [formError, setFormError] = useState("");
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const fetchCases = useCallback(() => {
@@ -81,7 +82,7 @@ export default function CasesPage() {
 
   return (
     <AppShell>
-      <main id="main-content" tabIndex={-1} className="max-w-[940px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-21">
+      <main id="main-content" tabIndex={-1} className="max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-21">
           <div className="flex items-center justify-end mb-4">
             <button
               onClick={() => setShowNew(!showNew)}
@@ -114,11 +115,18 @@ export default function CasesPage() {
                 </label>
                 <input
                   type="text"
+                  required
                   value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
+                  onChange={(e) => {
+                    setNewTitle(e.target.value);
+                    if (formError) setFormError("");
+                  }}
                   placeholder="e.g. State vs. Accused Name"
                   className="w-full h-11 rounded-lg border border-sutra-line bg-white px-3.5 text-[16px] text-sutra-ink outline-none focus:border-navy"
                 />
+                {formError && (
+                  <p className="mt-1.5 text-[13px] font-medium text-red-600">{formError}</p>
+                )}
               </div>
               <div>
                 <label className="block text-[13px] font-semibold text-sutra-ink-2 mb-1.5">
@@ -134,7 +142,17 @@ export default function CasesPage() {
               </div>
             </div>
             <div className="flex gap-3">
-              <Button loading={creating} onClick={handleCreate}>
+              <Button
+                loading={creating}
+                onClick={() => {
+                  if (!newTitle.trim()) {
+                    setFormError("Case title is required");
+                    return;
+                  }
+                  setFormError("");
+                  handleCreate();
+                }}
+              >
                 {creating ? "Creating..." : "Create Case"}
               </Button>
               <button

@@ -32,17 +32,18 @@ export default function ProfilePage() {
       const res = await user.getProfile();
       const p = res.data;
       setProfile(p);
-      setFirstName(p.profile?.first_name || "");
-      setLastName(p.profile?.last_name || "");
-      setEmployeeId(p.profile?.employee_id || "");
-      setCadreService(p.profile?.cadre_service || "");
-      setDesignation(p.profile?.designation_rank || "");
-      setHeadOffice(p.profile?.head_office_address || "");
-      setBranchOffice(p.profile?.branch_office_address || "");
-      setCountry(p.profile?.country || "");
-      setState(p.profile?.state || "");
-      setDistrict(p.profile?.district || "");
-      setCity(p.profile?.city || "");
+      const prof = (p.profile ?? p) as Record<string, string | undefined>;
+      setFirstName(prof.first_name || "");
+      setLastName(prof.last_name || "");
+      setEmployeeId(prof.employee_id || "");
+      setCadreService(prof.cadre_service || "");
+      setDesignation(prof.designation_rank || "");
+      setHeadOffice(prof.head_office_address || "");
+      setBranchOffice(prof.branch_office_address || "");
+      setCountry(prof.country || "");
+      setState(prof.state || "");
+      setDistrict(prof.district || "");
+      setCity(prof.city || "");
     } catch {
     } finally {
       setLoading(false);
