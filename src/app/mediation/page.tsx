@@ -522,86 +522,86 @@ export default function MediationDirectoryPage() {
               )}
             </div>
           ) : (
-            filtered.map((s) => (
-              <article
-                key={s.id}
-                className="relative bg-white border border-sutra-line rounded-2xl p-4 sm:p-[26px_28px_24px] overflow-hidden transition-colors hover:border-[#C7D0DC] group"
-              >
-                <div className="absolute left-0 top-0 bottom-0 w-1 bg-navy transform scale-y-0 origin-top transition-transform group-hover:scale-y-100" />
-
-                <div className="flex items-center justify-between gap-2 sm:gap-3.5 mb-2.5 sm:mb-3.5">
-                  <span className="text-[13px] sm:text-[15px] font-bold text-navy tracking-wider bg-tint border border-tint-2 py-1 sm:py-1.5 px-2.5 sm:px-3.5 rounded-[8px] sm:rounded-[9px]">
-                    MED-{String(s.id).padStart(4, "0")}
-                  </span>
-                  <StatusBadge session={s} />
-                </div>
-
-                <h2 className="text-[18px] sm:text-[22px] font-bold leading-snug tracking-tight mb-3 sm:mb-4">
-                  {s.title}
-                </h2>
-
-                <div className="bg-[#FAFBFD] border border-sutra-line-2 rounded-xl px-3 sm:px-5 mb-4 sm:mb-5">
-                  <div className="flex items-center gap-2.5 sm:gap-3.5 py-2.5 sm:py-3.5 border-b border-sutra-line-2 last:border-b-0">
-                    <span className="flex-none inline-flex items-center justify-center min-w-[56px] sm:min-w-[70px] h-6 sm:h-7 px-2 sm:px-3 text-[11px] sm:text-[13px] font-bold text-navy uppercase tracking-widest bg-tint border border-tint-2 rounded-[6px] sm:rounded-[7px]">
-                      Party A
-                    </span>
-                    <span className="text-[14px] sm:text-[17px] font-semibold text-sutra-ink truncate">
-                      {s.party_a_name}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2.5 sm:gap-3.5 py-2.5 sm:py-3.5">
-                    <span className="flex-none inline-flex items-center justify-center min-w-[56px] sm:min-w-[70px] h-6 sm:h-7 px-2 sm:px-3 text-[11px] sm:text-[13px] font-bold text-navy uppercase tracking-widest bg-tint border border-tint-2 rounded-[6px] sm:rounded-[7px]">
-                      Party B
-                    </span>
-                    <span className="text-[14px] sm:text-[17px] font-semibold text-sutra-ink truncate">
-                      {s.party_b_name}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 flex-wrap mt-2">
-                  <span className="text-[13px] sm:text-[16px] text-sutra-ink-2">
-                    <b className="text-sutra-ink font-bold">
-                      {s.documents?.length ?? 0}
-                    </b>{" "}
-                    docs · Filed{" "}
-                    {new Date(s.created_at).toLocaleDateString("en-IN", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => setConfirmDelete({ id: s.id, title: s.title })}
-                      disabled={deletingId === s.id}
-                      type="button"
-                      title="Delete session"
-                      aria-label={`Delete session ${s.title}`}
-                      className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-transparent text-sutra-ink-3 cursor-pointer transition-colors hover:text-red-600 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200 disabled:opacity-40 disabled:cursor-default"
-                    >
-                      {deletingId === s.id ? (
-                        <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeDasharray="32" strokeLinecap="round" className="opacity-25" /><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeDasharray="32" strokeDashoffset="24" strokeLinecap="round" /></svg>
-                      ) : (
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" className="w-4 h-4 sm:w-[18px] sm:h-[18px]">
-                          <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-                          <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                        </svg>
-                      )}
-                    </button>
-                    <Link
-                      href={`/mediation/${s.id}`}
-                      className="inline-flex items-center gap-1.5 sm:gap-2 bg-white text-navy border-2 border-navy rounded-xl text-[14px] sm:text-[16px] font-bold px-3 sm:px-5 py-2 sm:py-2.5 min-h-[40px] sm:min-h-[46px] transition-colors hover:bg-navy hover:text-white no-underline"
-                    >
-                      Open
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="w-4 h-4 sm:w-[19px] sm:h-[19px]">
-                        <path d="M5 12h14M13 6l6 6-6 6" />
-                      </svg>
-                    </Link>
-                  </div>
-                </div>
-              </article>
-            ))
+            <div className="bg-white border border-sutra-line rounded-2xl overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-sutra-line bg-[#F9FAFC] text-[12px] font-bold text-sutra-ink-3 uppercase tracking-wider">
+                    <th className="py-3 px-4">ID</th>
+                    <th className="py-3 px-4">Session</th>
+                    <th className="py-3 px-4 hidden md:table-cell">Parties</th>
+                    <th className="py-3 px-4 hidden sm:table-cell">Docs</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 hidden sm:table-cell">Date</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-sutra-line/70">
+                  {filtered.map((s) => (
+                    <tr key={s.id} className="hover:bg-[#F9FAFC] transition-colors">
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <span className="text-[12px] font-bold text-navy bg-tint border border-tint-2 px-2 py-0.5 rounded-md">
+                          MED-{String(s.id).padStart(4, "0")}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 max-w-[260px]">
+                        <Link
+                          href={`/mediation/${s.id}`}
+                          className="text-[14px] font-semibold text-sutra-ink hover:text-navy no-underline truncate block"
+                          title={s.title}
+                        >
+                          {s.title}
+                        </Link>
+                      </td>
+                      <td className="py-3 px-4 max-w-[240px] hidden md:table-cell">
+                        <span className="text-[13px] text-sutra-ink-2 truncate block" title={`${s.party_a_name} vs ${s.party_b_name}`}>
+                          {s.party_a_name} vs {s.party_b_name}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-[13px] text-sutra-ink-2 whitespace-nowrap hidden sm:table-cell">
+                        {s.documents?.length ?? 0}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <StatusBadge session={s} />
+                      </td>
+                      <td className="py-3 px-4 text-[13px] text-sutra-ink-3 whitespace-nowrap hidden sm:table-cell">
+                        {new Date(s.created_at).toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            onClick={() => setConfirmDelete({ id: s.id, title: s.title })}
+                            disabled={deletingId === s.id}
+                            type="button"
+                            title="Delete session"
+                            aria-label={`Delete session ${s.title}`}
+                            className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-transparent text-sutra-ink-3 cursor-pointer transition-colors hover:text-red-600 hover:bg-red-50 disabled:opacity-40"
+                          >
+                            {deletingId === s.id ? (
+                              <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeDasharray="32" strokeLinecap="round" className="opacity-25" /><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeDasharray="32" strokeDashoffset="24" strokeLinecap="round" /></svg>
+                            ) : (
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" className="w-4 h-4">
+                                <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                                <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                              </svg>
+                            )}
+                          </button>
+                          <Link
+                            href={`/mediation/${s.id}`}
+                            className="inline-flex items-center gap-1 bg-white text-navy border border-navy rounded-lg text-[13px] font-semibold px-3 py-1.5 transition-colors hover:bg-navy hover:text-white no-underline"
+                          >
+                            Open
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
 
