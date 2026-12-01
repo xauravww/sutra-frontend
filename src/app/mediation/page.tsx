@@ -203,10 +203,7 @@ export default function MediationDirectoryPage() {
         {/* Page header */}
         <div className="flex items-end justify-between gap-4 flex-wrap mb-6">
           <div>
-            <h1 className="text-[24px] sm:text-[33px] font-bold tracking-tight leading-[1.12]">
-              Mediation Sessions
-            </h1>
-            <p className="mt-1 sm:mt-1.5 flex items-center gap-2 text-[14px] sm:text-[16px] text-sutra-ink-3">
+            <p className="flex items-center gap-2 text-[14px] sm:text-[16px] text-sutra-ink-3">
               <span>Indian Mediation Act, 2023</span>
               <button
                 type="button"
