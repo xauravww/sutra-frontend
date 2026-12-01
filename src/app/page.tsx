@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, Scale } from "lucide-react";
 import Logo from "@/components/Logo";
+import LandingNav from "@/components/LandingNav";
 import CaseHandlingSection from "@/components/CaseHandlingSection";
 
 export const metadata: Metadata = {
@@ -16,7 +17,7 @@ const sans = "font-inter";
 export default function Home() {
   return (
     <div className={`min-h-screen flex flex-col bg-sutra-bg text-sutra-ink ${sans}`}>
-      <Nav />
+      <LandingNav />
       <main id="main-content" className="flex-1">
         <Hero />
         <Statement />
@@ -37,12 +38,12 @@ function Nav() {
             <Logo className="h-6 w-auto sm:h-7" />
           </Link>
           <nav className="hidden md:flex items-center gap-6" aria-label="Sections">
-            <a
-              href="#how-cases-are-handled"
+            <Link
+              href="/about"
               className="text-[14px] font-medium text-sutra-ink-2 transition-colors hover:text-navy"
             >
-              How Cases Are Handled
-            </a>
+              About
+            </Link>
           </nav>
         </div>
         <nav className="flex items-center gap-3 sm:gap-6" aria-label="Account">
@@ -182,12 +183,12 @@ function ClosingBand() {
 function Footer() {
   return (
     <footer className="border-t border-sutra-line bg-white py-12 text-sutra-ink-2">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-5 sm:flex-row">
-        <div className="flex items-center gap-3">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-5 lg:flex-row">
+        <div className="flex shrink-0 items-center gap-3">
           <Logo className="h-6 w-auto" />
-          <span className="text-[13px] font-medium text-sutra-ink-3">Legal Intelligence Workspace</span>
+          <span className="whitespace-nowrap text-[13px] font-medium text-sutra-ink-3">Legal Intelligence Workspace</span>
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-6 text-[14px]">
+        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-[14px]">
           <Link href="/login" className="hover:text-navy transition-colors">
             Sign in
           </Link>
@@ -197,6 +198,9 @@ function Footer() {
           <a href="#how-cases-are-handled" className="hover:text-navy transition-colors">
             How cases are handled
           </a>
+          <Link href="/about" className="hover:text-navy transition-colors">
+            About
+          </Link>
           <Link href="/privacy" className="hover:text-navy transition-colors">
             Privacy Policy
           </Link>
@@ -204,7 +208,7 @@ function Footer() {
             Terms of Service
           </Link>
         </div>
-        <p className="text-[12.5px] text-sutra-ink-3">
+        <p className="shrink-0 whitespace-nowrap text-[12.5px] text-sutra-ink-3">
           &copy; {new Date().getFullYear()} Sutra. All rights reserved.
         </p>
       </div>

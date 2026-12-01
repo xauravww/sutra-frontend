@@ -8,7 +8,11 @@ import Logo from "@/components/Logo";
 import ImpersonationBanner from "@/components/ImpersonationBanner";
 import { notifications, type AppNotification } from "@/lib/api";
 
-export default function TopBar() {
+interface TopBarProps {
+  onMobileSidebarToggle?: () => void;
+}
+
+export default function TopBar({ onMobileSidebarToggle }: TopBarProps = {}) {
   const { user, logout } = useAuth();
   const pathname = usePathname();
   // The Mediation link is redundant while already inside the mediation area.
@@ -278,8 +282,18 @@ export default function TopBar() {
           {/* Mobile: hamburger menu button */}
           <button
             type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="sm:hidden w-[38px] h-[38px] rounded-[10px] border border-sutra-line bg-white grid place-items-center text-sutra-ink-2 hover:text-navy hover:border-navy/40 transition-colors flex-none"
+            onClick={() => {
+              if (onMobileSidebarToggle) {
+                onMobileSidebarToggle();
+              } else {
+                const ev = new CustomEvent("sutra:toggle-mobile-sidebar", { cancelable: true });
+                window.dispatchEvent(ev);
+                if (!ev.defaultPrevented) {
+                  setMobileMenuOpen(!mobileMenuOpen);
+                }
+              }
+            }}
+            className="md:hidden w-[38px] h-[38px] rounded-[10px] border border-sutra-line bg-white grid place-items-center text-sutra-ink-2 hover:text-navy hover:border-navy/40 transition-colors flex-none"
             aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={mobileMenuOpen}
           >

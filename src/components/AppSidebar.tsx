@@ -34,6 +34,21 @@ export default function AppSidebar({
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
+  const [internalMobileOpen, setInternalMobileOpen] = useState(false);
+  const isMobileOpen = mobileOpen || internalMobileOpen;
+  const handleMobileClose = () => {
+    setInternalMobileOpen(false);
+    onMobileClose?.();
+  };
+
+  useEffect(() => {
+    const onToggle = (e: Event) => {
+      e.preventDefault();
+      setInternalMobileOpen((v) => !v);
+    };
+    window.addEventListener("sutra:toggle-mobile-sidebar", onToggle);
+    return () => window.removeEventListener("sutra:toggle-mobile-sidebar", onToggle);
+  }, []);
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
 
@@ -157,10 +172,10 @@ export default function AppSidebar({
             <line x1="9" y1="3" x2="9" y2="21" />
           </svg>
         </button>
-        {onMobileClose && (
+        {isMobileOpen && (
           <button
             type="button"
-            onClick={onMobileClose}
+            onClick={handleMobileClose}
             aria-label="Close sidebar"
             className="md:hidden grid w-8 h-8 rounded-lg place-items-center text-sutra-ink-2 hover:bg-white"
           >
@@ -352,11 +367,11 @@ export default function AppSidebar({
       </aside>
 
       {/* Mobile slide-over sidebar */}
-      {mobileOpen && (
+      {isMobileOpen && (
         <div className="fixed inset-0 z-40 md:hidden flex">
           <div
             className="fixed inset-0 bg-black/30"
-            onClick={onMobileClose}
+            onClick={handleMobileClose}
             aria-hidden="true"
           />
           <aside className="relative w-[260px] max-w-[80vw] h-full z-50 shadow-xl">

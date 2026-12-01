@@ -141,6 +141,7 @@ export function FilterSelect({
   className?: string;
 } & Omit<SelectHTMLAttributes<HTMLSelectElement>, "value" | "onChange" | "children">) {
   const [open, setOpen] = useState(false);
+  const [alignRight, setAlignRight] = useState(false);
   const [query, setQuery] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -170,6 +171,10 @@ export function FilterSelect({
       <button
         type="button"
         onClick={() => {
+          if (!open && containerRef.current) {
+            const rect = containerRef.current.getBoundingClientRect();
+            setAlignRight(rect.left + 240 > window.innerWidth - 12);
+          }
           setOpen((v) => !v);
           setQuery("");
         }}
@@ -186,7 +191,11 @@ export function FilterSelect({
       </button>
 
       {open && (
-        <div className="absolute left-0 top-[calc(100%+4px)] z-30 w-60 bg-white border border-sutra-line rounded-xl shadow-lg overflow-hidden">
+        <div
+          className={`absolute ${
+            alignRight ? "right-0" : "left-0"
+          } top-[calc(100%+4px)] z-30 w-60 max-w-[calc(100vw-24px)] bg-white border border-sutra-line rounded-xl shadow-lg overflow-hidden`}
+        >
           <div className="p-2 border-b border-sutra-line/70">
             <input
               type="text"

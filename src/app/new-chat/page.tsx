@@ -315,14 +315,17 @@ function NewChatContent() {
     resetStreamState();
   }, [resetStreamState]);
 
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const busy = streamPhase === "waiting" || streamPhase === "streaming";
   const showStreamBubble = busy || (streamPhase === "error" && streamingText !== null);
 
   return (
     <div className="h-dvh flex flex-col overflow-hidden">
-      <TopBar />
+      <TopBar onMobileSidebarToggle={() => setMobileSidebarOpen((v) => !v)} />
       <div className="flex flex-1 min-h-0">
         <AppSidebar
+          mobileOpen={mobileSidebarOpen}
+          onMobileClose={() => setMobileSidebarOpen(false)}
           activeSessionId={activeSessionId}
           onSelectSession={handleSelectSession}
           refreshKey={refreshKey}
@@ -376,11 +379,13 @@ function NewChatContent() {
                             />
                           </>
                         ) : (
-                          <span className="text-sutra-ink-3 text-[13.5px]">
-                            Reading the question
-                            <span className="animate-pulse">.</span>
-                            <span className="animate-pulse">.</span>
-                            <span className="animate-pulse">.</span>
+                          <span
+                            className="inline-flex items-center gap-1 py-1"
+                            aria-label="Typing"
+                          >
+                            <span className="w-1.5 h-1.5 rounded-full bg-sutra-ink-3 animate-bounce [animation-delay:-0.3s]" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-sutra-ink-3 animate-bounce [animation-delay:-0.15s]" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-sutra-ink-3 animate-bounce" />
                           </span>
                         )}
                       </div>

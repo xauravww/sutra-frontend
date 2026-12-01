@@ -959,7 +959,7 @@ export default function CaseDetailPage() {
 
       <main id="main-content" tabIndex={-1} className="flex-1 max-w-[940px] mx-auto px-4 sm:px-6 py-5 sm:py-8 pb-28 sm:pb-8 w-full">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 mb-5 sm:mb-6">
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-5 sm:mb-6">
           <div className="min-w-0">
             <Link
               href="/cases"
@@ -998,7 +998,7 @@ export default function CaseDetailPage() {
               </div>
             )}
           </div>
-          <div className="flex items-center gap-2 flex-none">
+          <div className="flex flex-wrap items-center gap-2 md:flex-none">
             {hasDocs && (
               <>
                 <button
@@ -2004,6 +2004,7 @@ export default function CaseDetailPage() {
       {/* ═══ Inline knowledge-base source viewer ═══ */}
       {sourceViewer && (
         <div className="fixed inset-0 z-[60] flex flex-col bg-[#F7F8FB]" role="dialog" aria-modal="true" aria-label={sourceViewer.title}>
+          <TopBar />
           {/* Viewer header */}
           <div className="flex items-center gap-3 px-4 sm:px-6 py-3 border-b border-sutra-line bg-white flex-none">
             <button

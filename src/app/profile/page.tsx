@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import TopBar from "@/components/TopBar";
+import AppSidebar from "@/components/AppSidebar";
 import Input from "@/components/ui/Input";
 import Button, { Spinner } from "@/components/ui/Button";
 import { user, type UserProfile } from "@/lib/api";
@@ -81,16 +82,21 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="min-h-dvh">
+      <div className="h-dvh flex flex-col overflow-hidden">
         <TopBar />
-        <main id="main-content" tabIndex={-1} className="max-w-[640px] mx-auto px-6 py-8">
-          <div className="space-y-4">
-            <div className="h-8 w-40 bg-sutra-line-2 rounded animate-pulse" />
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-11 w-full bg-sutra-line-2 rounded-lg animate-pulse" />
-            ))}
-          </div>
-        </main>
+        <div className="flex flex-1 min-h-0">
+          <AppSidebar />
+          <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 overflow-y-auto">
+            <div className="max-w-[640px] mx-auto px-6 py-8">
+              <div className="space-y-4">
+                <div className="h-8 w-40 bg-sutra-line-2 rounded animate-pulse" />
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="h-11 w-full bg-sutra-line-2 rounded-lg animate-pulse" />
+                ))}
+              </div>
+            </div>
+          </main>
+        </div>
       </div>
     );
   }
@@ -104,9 +110,12 @@ export default function ProfilePage() {
         : profile?.role || "—";
 
   return (
-    <div className="min-h-dvh">
+    <div className="h-dvh flex flex-col overflow-hidden">
       <TopBar />
-      <main id="main-content" tabIndex={-1} className="max-w-[640px] mx-auto px-4 sm:px-6 py-8 pb-21">
+      <div className="flex flex-1 min-h-0">
+        <AppSidebar />
+        <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 overflow-y-auto">
+          <div className="max-w-[640px] mx-auto px-4 sm:px-6 py-8 pb-21">
         <h1 className="text-[28px] font-bold tracking-tight mb-1">Profile</h1>
         <p className="text-[15px] text-sutra-ink-3 mb-8">
           Manage your personal and professional details
@@ -206,7 +215,9 @@ export default function ProfilePage() {
             {saving ? "Saving..." : "Save Changes"}
           </Button>
         </div>
-      </main>
+          </div>
+        </main>
+      </div>
     </div>
   );
 }
