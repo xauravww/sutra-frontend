@@ -829,7 +829,7 @@ export default function MediationSessionPage() {
                             {/* Preview */}
                             <button onClick={() => {
                               const url = f.preview || URL.createObjectURL(f.file);
-                              setPreviewFile({ name: f.file.name, url, type: f.file.type });
+                              setRefViewer({ title: f.file.name, url });
                             }} className="flex-none w-8 h-8 rounded-lg grid place-items-center text-sutra-ink-3 hover:text-navy hover:bg-tint transition-colors" title="Preview">
                               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" /></svg>
                             </button>
@@ -867,7 +867,7 @@ export default function MediationSessionPage() {
                             </div>
                             {/* Preview */}
                             {d.file_url && (
-                              <button onClick={() => setPreviewFile({ name: d.original_filename || "Document", url: d.file_url, type: d.file_url?.endsWith(".pdf") ? "application/pdf" : "image/" })} className="flex-none w-8 h-8 rounded-lg grid place-items-center text-sutra-ink-3 hover:text-navy hover:bg-tint transition-colors opacity-0 group-hover:opacity-100" title="Preview">
+                              <button onClick={() => setRefViewer({ title: d.original_filename || "Document", url: d.file_url })} className="flex-none w-8 h-8 rounded-lg grid place-items-center text-sutra-ink-3 hover:text-navy hover:bg-tint transition-colors opacity-0 group-hover:opacity-100" title="Preview">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" /></svg>
                               </button>
                             )}
