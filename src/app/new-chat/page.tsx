@@ -524,7 +524,7 @@ function NewChatContent() {
                 </div>
 
                 <p className="text-[11.5px] text-sutra-ink-3 text-center mb-2">
-                  Sutra can make mistakes. Check important info.
+                  Sutra is just your assistant. Kindly take a decision by your own will.
                 </p>
                 <form onSubmit={handleSendChat} className="flex items-center gap-2 bg-white border border-sutra-line rounded-full px-4 py-2 shadow-sm">
                   <input
