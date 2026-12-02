@@ -182,35 +182,41 @@ function ClosingBand() {
 
 function Footer() {
   return (
-    <footer className="border-t border-sutra-line bg-white py-12 text-sutra-ink-2">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-5 lg:flex-row">
-        <div className="flex shrink-0 items-center gap-3">
-          <Logo className="h-6 w-auto" />
-          <span className="whitespace-nowrap text-[13px] font-medium text-sutra-ink-3">Legal Intelligence Workspace</span>
+    <footer className="border-t border-sutra-line bg-white py-10 sm:py-12 text-sutra-ink-2">
+      <div className="mx-auto max-w-6xl px-5">
+        <div className="flex flex-col items-center justify-between gap-6 md:flex-row">
+          <div className="flex flex-col items-center gap-2 sm:flex-row sm:gap-3 text-center sm:text-left">
+            <Logo className="h-6 w-auto" />
+            <span className="text-[13px] font-medium text-sutra-ink-3">
+              Legal Intelligence Workspace
+            </span>
+          </div>
+          <nav
+            aria-label="Footer"
+            className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-[14px] md:justify-end"
+          >
+            <Link href="/about" className="hover:text-navy transition-colors">
+              About
+            </Link>
+            <Link href="/privacy" className="hover:text-navy transition-colors">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="hover:text-navy transition-colors">
+              Terms of Service
+            </Link>
+            <Link href="/login" className="hover:text-navy transition-colors">
+              Sign in
+            </Link>
+            <Link href="/register" className="hover:text-navy transition-colors">
+              Get started
+            </Link>
+          </nav>
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-[14px]">
-          <Link href="/login" className="hover:text-navy transition-colors">
-            Sign in
-          </Link>
-          <Link href="/register" className="hover:text-navy transition-colors">
-            Get started
-          </Link>
-          <a href="#how-cases-are-handled" className="hover:text-navy transition-colors">
-            How cases are handled
-          </a>
-          <Link href="/about" className="hover:text-navy transition-colors">
-            About
-          </Link>
-          <Link href="/privacy" className="hover:text-navy transition-colors">
-            Privacy Policy
-          </Link>
-          <Link href="/terms" className="hover:text-navy transition-colors">
-            Terms of Service
-          </Link>
+        <div className="mt-6 border-t border-sutra-line/60 pt-6 text-center md:text-left">
+          <p className="text-[12.5px] text-sutra-ink-3">
+            &copy; {new Date().getFullYear()} Sutra. All rights reserved.
+          </p>
         </div>
-        <p className="shrink-0 whitespace-nowrap text-[12.5px] text-sutra-ink-3">
-          &copy; {new Date().getFullYear()} Sutra. All rights reserved.
-        </p>
       </div>
     </footer>
   );
