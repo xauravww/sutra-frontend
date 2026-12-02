@@ -556,6 +556,34 @@ export const aiChat = {
   deleteSession: (sessionId: number) =>
     request(`/api/v1/ai-chat/sessions/${sessionId}`, { method: "DELETE" }),
 
+  exportSession: async (sessionId: number, format: "pdf" | "md" | "txt" | "json" = "pdf"): Promise<void> => {
+    const headers: Record<string, string> = { "X-Requested-With": "XMLHttpRequest" };
+    if (typeof window !== "undefined") {
+      const token = localStorage.getItem("accessToken");
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+    }
+    const res = await fetch(`${BASE}/api/v1/ai-chat/sessions/${sessionId}/export?format=${format}`, {
+      method: "GET",
+      credentials: "include",
+      headers,
+    });
+    if (!res.ok) {
+      throw new ApiError(res.status, `Export failed (${res.status})`);
+    }
+    const blob = await res.blob();
+    const cd = res.headers.get("content-disposition") || "";
+    const match = cd.match(/filename="([^"]+)"/i);
+    const filename = match?.[1] || `sutra-chat-${sessionId}.${format}`;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+
   usage: () =>
     request<{ success: boolean; data: { used: number; limit: number | null; remaining: number | null; is_subscribed: boolean } }>(
       "/api/v1/ai-chat/usage"

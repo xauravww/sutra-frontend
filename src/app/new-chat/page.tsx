@@ -50,6 +50,7 @@ function NewChatContent() {
   const [streamFailure, setStreamFailure] = useState<StreamFailure | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [exportingFormat, setExportingFormat] = useState<"pdf" | "md" | "txt" | null>(null);
 
   // One in-flight stream at a time. Aborting the controller stops the request.
   const abortRef = useRef<AbortController | null>(null);
@@ -345,6 +346,23 @@ function NewChatContent() {
     resetStreamState();
   }, [resetStreamState]);
 
+  const handleExport = useCallback(
+    async (format: "pdf" | "md" | "txt") => {
+      if (activeSessionId === null || exportingFormat !== null) return;
+      setExportingFormat(format);
+      try {
+        await aiChat.exportSession(activeSessionId, format);
+        toast(`Chat exported as ${format.toUpperCase()}`);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : "Failed to export chat";
+        toast(msg, "error");
+      } finally {
+        setExportingFormat(null);
+      }
+    },
+    [activeSessionId, exportingFormat, toast]
+  );
+
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const busy = streamPhase === "waiting" || streamPhase === "streaming";
   const showStreamBubble = busy || (streamPhase === "error" && streamingText !== null);
@@ -364,6 +382,23 @@ function NewChatContent() {
           <div className="flex-1 flex flex-col max-w-[820px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 min-h-0">
             {activeSessionId !== null || messages.length > 0 ? (
               <div className="flex-1 flex flex-col min-h-0">
+                {activeSessionId !== null && messages.length > 0 && (
+                  <div className="flex items-center justify-end gap-1.5 pb-3 mb-3 border-b border-sutra-line">
+                    <span className="text-[11.5px] text-sutra-ink-3 mr-1">Export chat:</span>
+                    {(["pdf", "md", "txt"] as const).map((fmt) => (
+                      <button
+                        key={fmt}
+                        type="button"
+                        onClick={() => void handleExport(fmt)}
+                        disabled={exportingFormat !== null}
+                        className="inline-flex items-center gap-1 rounded-lg border border-sutra-line bg-white px-2.5 py-1 text-[11.5px] font-medium text-sutra-ink-2 hover:text-sutra-ink hover:bg-sutra-bg disabled:opacity-50 cursor-pointer"
+                        title={`Download chat as ${fmt.toUpperCase()}`}
+                      >
+                        {exportingFormat === fmt ? "Exporting..." : fmt.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div
                   ref={scrollRef}
                   onScroll={handleScroll}
