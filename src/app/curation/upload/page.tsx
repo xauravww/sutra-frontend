@@ -17,7 +17,7 @@ import { INDIAN_STATES } from "@/lib/indian-states";
 import { useNotify } from "@/components/ui/Notify";
 import { Icon } from "@/components/curation/icons";
 
-const MAX_BYTES = 50 * 1024 * 1024;
+const MAX_BYTES = 500 * 1024 * 1024;
 const CURRENT_YEAR = new Date().getFullYear();
 
 function formatFileSize(bytes: number): string {
@@ -74,7 +74,7 @@ export default function CurationUploadPage() {
       return;
     }
     if (candidate.size > MAX_BYTES) {
-      toast("PDF exceeds the 50 MB limit", "error");
+      toast("PDF exceeds the 500 MB limit", "error");
       return;
     }
     setFile(candidate);
@@ -220,7 +220,7 @@ export default function CurationUploadPage() {
               <p className="text-sm font-semibold text-sutra-ink">
                 Drop the PDF here, or click to browse
               </p>
-              <p className="text-xs text-sutra-ink-3 mt-1">PDF only, up to 50 MB</p>
+              <p className="text-xs text-sutra-ink-3 mt-1">PDF only, up to 500 MB</p>
               <input
                 ref={inputRef}
                 type="file"

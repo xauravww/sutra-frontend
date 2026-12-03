@@ -9,7 +9,7 @@ import { judicialCases, aiChat, ApiError, type JudicialCaseDetail, type Judicial
 // Mirror of the backend's upload caps (tvsbackend/src/config/uploadLimits.config.ts)
 // so oversized or over-quota drops are stopped client-side with a clear message.
 const MAX_DOCS_PER_CASE = 20;
-const MAX_FILE_SIZE_MB = 25;
+const MAX_FILE_SIZE_MB = 500;
 import { corpusService, type CorpusSearchHit } from "@/lib/corpus";
 import { useNotify } from "@/components/ui/Notify";
 import Markdown from "react-markdown";

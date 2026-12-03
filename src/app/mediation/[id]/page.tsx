@@ -8,7 +8,7 @@ import Link from "next/link";
 import { mediation, type MediationSession } from "@/lib/api";
 // Mirror of the backend's upload caps (tvsbackend/src/config/uploadLimits.config.ts).
 const MAX_DOCS_PER_CASE = 20;
-const MAX_FILE_SIZE_MB = 25;
+const MAX_FILE_SIZE_MB = 500;
 import { getSessionStage, hasCompletedAnalysis, type MaybeSession } from "@/lib/mediationStatus";
 import Markdown from "react-markdown";
 import { EditorContent, useEditor } from "@tiptap/react";
