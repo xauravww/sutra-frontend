@@ -154,6 +154,7 @@ export interface CorpusListParams {
   /** Substring match against parties (e.g., "State of Punjab"). */
   party?: string;
   search?: string;
+  doc_kind?: "all" | "bare_act" | "book" | "judgment";
   sort_by?: CorpusSortField;
   sort_dir?: "asc" | "desc";
   limit?: number;

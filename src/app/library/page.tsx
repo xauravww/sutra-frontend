@@ -47,6 +47,7 @@ export default function LibraryPage() {
 
   const [search, setSearch] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
+  const [docKind, setDocKind] = useState<"all" | "bare_act" | "book" | "judgment">("all");
   const [facets, setFacets] = useState<CorpusFacets | null>(null);
   const [courtType, setCourtType] = useState("");
   const [court, setCourt] = useState("");
@@ -97,6 +98,7 @@ export default function LibraryPage() {
     busyRef.current = true;
     const params: Partial<CorpusListParams> = {
       search: appliedSearch || undefined,
+      doc_kind: docKind !== "all" ? docKind : undefined,
       court: court || undefined,
       court_type: courtType || undefined,
       case_type: caseType || undefined,
@@ -124,7 +126,7 @@ export default function LibraryPage() {
       setInitialLoading(false);
       setLoadingMore(false);
     }
-    }, [appliedSearch, court, courtType, caseType, stateFilter, judge, year, benchType, bench, month, sortBy, sortDir]);
+    }, [appliedSearch, docKind, court, courtType, caseType, stateFilter, judge, year, benchType, bench, month, sortBy, sortDir]);
 
   // First page — re-runs whenever the toolbar state changes (resets the list).
   useEffect(() => {
@@ -283,11 +285,56 @@ export default function LibraryPage() {
         </div>
 
         <section className="bg-white border border-sutra-line rounded-2xl p-4 sm:p-5">
+          <div className="flex flex-wrap items-center gap-1.5 mb-3" role="tablist" aria-label="Document category">
+            {(
+              [
+                { value: "all", label: "All" },
+                { value: "bare_act", label: "Bare Acts" },
+                { value: "book", label: "Books & Reference" },
+                { value: "judgment", label: "Court Judgments" },
+              ] as const
+            ).map((tab) => {
+              const active = docKind === tab.value;
+              return (
+                <button
+                  key={tab.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setDocKind(tab.value);
+                    if (tab.value === "bare_act" || tab.value === "book") {
+                      setCourtType("");
+                      setCourt("");
+                      setStateFilter("");
+                      setJudge("");
+                      setBenchType("");
+                      setBench("");
+                      setMonth("");
+                    }
+                  }}
+                  className={`px-3.5 py-1.5 rounded-full text-[13px] font-semibold border transition-colors cursor-pointer ${
+                    active
+                      ? "bg-navy text-white border-navy"
+                      : "bg-sutra-bg/60 text-sutra-ink-2 border-sutra-line hover:text-navy hover:border-navy/40"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
           <div className="mb-3">
             <SearchInput
               value={search}
               onChange={setSearch}
-              placeholder="Search citation, title or parties..."
+              placeholder={
+                docKind === "bare_act"
+                  ? "Search Bare Acts (e.g. IPC, BNSS, Hindu Marriage Act)..."
+                  : docKind === "book"
+                  ? "Search Books & Commentaries (e.g. Constitution of India)..."
+                  : "Search citation, title or parties..."
+              }
               className="w-full"
             />
           </div>
@@ -305,31 +352,31 @@ export default function LibraryPage() {
                 { value: `${o.value}:asc`, label: `${o.label} (A→Z ↑)` },
               ])}
             />
-            {(facets?.court_types?.length ?? 0) > 0 && (
+            {(docKind === "all" || docKind === "judgment") && (facets?.court_types?.length ?? 0) > 0 && (
               <FilterSelect value={courtType} onChange={setCourtType} options={toOptions(facets?.court_types)} allLabel="Court Level" />
             )}
-            {(facets?.courts?.length ?? 0) > 0 && (
+            {(docKind === "all" || docKind === "judgment") && (facets?.courts?.length ?? 0) > 0 && (
               <FilterSelect value={court} onChange={setCourt} options={toOptions(facets?.courts)} allLabel="Specific Court" />
             )}
             {(facets?.case_types?.length ?? 0) > 0 && (
               <FilterSelect value={caseType} onChange={setCaseType} options={toOptions(facets?.case_types)} allLabel="Case Type" />
             )}
-            {(facets?.states?.length ?? 0) > 0 && (
+            {(docKind === "all" || docKind === "judgment") && (facets?.states?.length ?? 0) > 0 && (
               <FilterSelect value={stateFilter} onChange={setStateFilter} options={toOptions(facets?.states)} allLabel="State" />
             )}
-            {(facets?.judges?.length ?? 0) > 0 && (
+            {(docKind === "all" || docKind === "judgment") && (facets?.judges?.length ?? 0) > 0 && (
               <FilterSelect value={judge} onChange={setJudge} options={toOptions(facets?.judges)} allLabel="Judge" />
             )}
             {years.length > 0 && (
               <FilterSelect value={year} onChange={setYear} options={years.map((y) => ({ value: y, label: y }))} allLabel="Year" />
             )}
-            {year && (
+            {(docKind === "all" || docKind === "judgment") && year && (
               <FilterSelect value={month} onChange={setMonth} options={MONTH_LABELS.map((label, i) => ({ value: String(i + 1), label }))} allLabel="Month" />
             )}
-            {(facets?.bench_types?.length ?? 0) > 0 && (
+            {(docKind === "all" || docKind === "judgment") && (facets?.bench_types?.length ?? 0) > 0 && (
               <FilterSelect value={benchType} onChange={setBenchType} options={toOptions(facets?.bench_types)} allLabel="Bench Size" />
             )}
-            {(facets?.benches?.length ?? 0) > 0 && (
+            {(docKind === "all" || docKind === "judgment") && (facets?.benches?.length ?? 0) > 0 && (
               <FilterSelect value={bench} onChange={setBench} options={toOptions(facets?.benches)} allLabel="All benches" />
             )}
             {filterCount > 0 && (
