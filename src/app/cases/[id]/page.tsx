@@ -296,6 +296,9 @@ export default function CaseDetailPage() {
   const [analyzing, setAnalyzing] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState("");
+  const [savingTitle, setSavingTitle] = useState(false);
   const [deletingDocId, setDeletingDocId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const tabPanelRef = useRef<HTMLDivElement>(null);
@@ -970,9 +973,75 @@ export default function CaseDetailPage() {
             >
               ← Cases
             </Link>
-            <h1 className="text-[21px] sm:text-[28px] font-bold tracking-tight leading-snug break-words [overflow-wrap:anywhere]">
-              {caseData.title}
-            </h1>
+            {editingTitle ? (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const next = titleDraft.trim();
+                  if (!next || next === caseData.title) {
+                    setEditingTitle(false);
+                    return;
+                  }
+                  setSavingTitle(true);
+                  try {
+                    await judicialCases.updateTitle(caseData.id, next);
+                    setCaseData((prev) => (prev ? { ...prev, title: next } : prev));
+                    setEditingTitle(false);
+                  } catch {
+                    // ignore
+                  } finally {
+                    setSavingTitle(false);
+                  }
+                }}
+                className="flex items-center gap-2 flex-wrap"
+              >
+                <input
+                  type="text"
+                  value={titleDraft}
+                  onChange={(e) => setTitleDraft(e.target.value)}
+                  autoFocus
+                  className="h-10 min-w-[220px] flex-1 rounded-lg border border-sutra-line bg-white px-3 text-[18px] sm:text-[22px] font-bold text-sutra-ink outline-none focus:border-navy"
+                />
+                <button
+                  type="submit"
+                  disabled={savingTitle || !titleDraft.trim()}
+                  className="h-9 px-3 rounded-lg bg-navy text-white text-[13px] font-semibold hover:bg-navy-dark disabled:opacity-50 cursor-pointer"
+                >
+                  {savingTitle ? "Saving..." : "Save"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingTitle(false)}
+                  className="h-9 px-3 rounded-lg border border-sutra-line bg-white text-[13px] font-semibold text-sutra-ink-2 hover:bg-sutra-bg cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </form>
+            ) : (
+              <div className="flex items-center gap-2 min-w-0">
+                <h1
+                  title={caseData.title}
+                  className="text-[21px] sm:text-[28px] font-bold tracking-tight leading-snug truncate"
+                >
+                  {caseData.title}
+                </h1>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTitleDraft(caseData.title);
+                    setEditingTitle(true);
+                  }}
+                  title="Edit case name"
+                  aria-label="Edit case name"
+                  className="p-1.5 rounded-lg text-sutra-ink-3 hover:text-navy hover:bg-tint transition-colors cursor-pointer flex-none"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                  </svg>
+                </button>
+              </div>
+            )}
             {caseData.case_number && (
               <p className="text-[15px] text-sutra-ink-2 mt-1">
                 Case No: <span className="font-semibold">{caseData.case_number}</span>

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import TopBar from "@/components/TopBar";
 import AppSidebar from "@/components/AppSidebar";
 import Input from "@/components/ui/Input";
+import CountryCodeSelect from "@/components/ui/CountryCodeSelect";
 import Button, { Spinner } from "@/components/ui/Button";
 import { user, type UserProfile } from "@/lib/api";
 
@@ -17,6 +18,7 @@ export default function ProfilePage() {
   // Form fields
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [phone, setPhone] = useState("");
   const [employeeId, setEmployeeId] = useState("");
   const [cadreService, setCadreService] = useState("");
   const [designation, setDesignation] = useState("");
@@ -35,6 +37,7 @@ export default function ProfilePage() {
       const prof = (p.profile ?? p) as Record<string, string | undefined>;
       setFirstName(prof.first_name || "");
       setLastName(prof.last_name || "");
+      setPhone((p as { phone?: string }).phone || prof.phone || "");
       setEmployeeId(prof.employee_id || "");
       setCadreService(prof.cadre_service || "");
       setDesignation(prof.designation_rank || "");
@@ -62,6 +65,7 @@ export default function ProfilePage() {
       await user.updateProfile({
         first_name: firstName || undefined,
         last_name: lastName || undefined,
+        ...(phone ? { phone } : {}),
         employee_id: employeeId || undefined,
         cadre_service: cadreService || undefined,
         designation_rank: designation || undefined,
@@ -170,6 +174,36 @@ export default function ProfilePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input label="First Name" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="e.g. Rahul" />
             <Input label="Last Name" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="e.g. Sharma" />
+            <div>
+              <label className="block text-[13px] font-semibold text-sutra-ink-2 mb-1.5">
+                Mobile Number
+              </label>
+              <div className="flex gap-2">
+                <CountryCodeSelect
+                  value={phone.startsWith("+") ? phone.split(" ")[0] : "+91"}
+                  onChange={(code) => {
+                    const num = phone.replace(/^\+\d+\s*/, "");
+                    setPhone(num ? `${code} ${num}` : "");
+                  }}
+                />
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={15}
+                  value={phone.replace(/^\+\d+\s*/, "").replace(/\D/g, "")}
+                  onChange={(e) => {
+                    const code = phone.startsWith("+") ? phone.split(" ")[0] : "+91";
+                    const digits = e.target.value.replace(/\D/g, "");
+                    setPhone(digits ? `${code} ${digits}` : "");
+                  }}
+                  placeholder="9876543210"
+                  className="flex-1 h-11 rounded-lg border border-sutra-line bg-white px-3.5 text-[15px] text-sutra-ink outline-none focus:border-navy"
+                />
+              </div>
+              {phone.trim() && !/^\d{7,15}$/.test(phone.replace(/^\+\d+\s*/, "")) && (
+                <p className="mt-1 text-[12px] text-red-600">Enter 7–15 digits (numbers only)</p>
+              )}
+            </div>
           </div>
         </section>
 

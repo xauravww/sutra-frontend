@@ -45,6 +45,9 @@ export default function LoginPage() {
               onChange={(e) => setEmail(e.target.value)}
               required
             />
+            {email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && (
+              <p className="mt-1 text-[12px] text-red-600">Enter a valid email address</p>
+            )}
           </div>
 
           <PasswordInput
@@ -71,10 +74,20 @@ export default function LoginPage() {
             </div>
           )}
 
-          <div className="mt-5 flex justify-center">
+          <div className="mt-5 flex flex-col sm:flex-row justify-center gap-2.5">
             <Button type="submit" loading={loading} className="w-full sm:w-auto">
               {loading ? "Signing in..." : "Login"}
             </Button>
+            <button
+              type="button"
+              onClick={() => {
+                setEmail("");
+                setPassword("");
+              }}
+              className="w-full sm:w-auto px-4 py-2 rounded-lg border border-sutra-line bg-white text-[13.5px] font-medium text-sutra-ink-2 hover:bg-sutra-bg cursor-pointer"
+            >
+              Clear
+            </button>
           </div>
 
           <div className="mt-4 text-center">

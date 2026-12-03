@@ -163,7 +163,7 @@ export const auth = {
       json: data,
     }),
 
-  register: (data: { email: string; password: string; role: string }) =>
+  register: (data: { email: string; password: string; role: string; phone?: string }) =>
     request<{ success: boolean; data: { user: Record<string, unknown> } }>(
       "/api/v1/auth/register",
       { method: "POST", json: data }
@@ -844,6 +844,12 @@ export const judicialCases = {
     request<{ success: boolean; data: JudicialCase }>(
       "/api/v1/judicial-cases",
       { method: "POST", json: data }
+    ),
+
+  updateTitle: (id: number, title: string) =>
+    request<{ success: boolean; data: JudicialCase }>(
+      `/api/v1/judicial-cases/${id}`,
+      { method: "PATCH", json: { title } }
     ),
 
   delete: (id: number) =>

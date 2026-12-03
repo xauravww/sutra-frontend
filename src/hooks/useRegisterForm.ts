@@ -12,6 +12,7 @@ export function useRegisterForm() {
 
   const [role, setRole] = useState<RegisterRole>("legal_practitioner");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -22,7 +23,7 @@ export function useRegisterForm() {
       setError("");
       setLoading(true);
       try {
-        await auth.register({ email, password, role });
+        await auth.register({ email, password, role, phone: phone.trim() || undefined });
         router.push(`/verify-email?email=${encodeURIComponent(email)}`);
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : "Registration failed");
@@ -30,8 +31,8 @@ export function useRegisterForm() {
         setLoading(false);
       }
     },
-    [email, password, role, router]
+    [email, phone, password, role, router]
   );
 
-  return { role, setRole, email, setEmail, password, setPassword, error, loading, submit };
+  return { role, setRole, email, setEmail, phone, setPhone, password, setPassword, error, loading, submit };
 }

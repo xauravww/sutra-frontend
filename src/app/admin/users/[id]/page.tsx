@@ -29,9 +29,15 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
     admin
       .getUser(userId)
       .then((r) => {
-        setUser(r.data.user);
-        setSubscriptions(Array.isArray(r.data.subscriptions) ? r.data.subscriptions : []);
-        setCases(Array.isArray(r.data.cases) ? r.data.cases : []);
+        const payload = r.data as unknown as {
+          user?: AdminUser;
+          id?: number;
+          subscriptions?: AdminSubscription[];
+          cases?: AdminCase[];
+        };
+        setUser(payload?.user ?? (payload?.id ? (payload as unknown as AdminUser) : null));
+        setSubscriptions(Array.isArray(payload?.subscriptions) ? payload.subscriptions : []);
+        setCases(Array.isArray(payload?.cases) ? payload.cases : []);
       })
       .catch((e) => setError(e instanceof Error ? e.message : "Failed to load user"))
       .finally(() => setLoading(false));
@@ -154,14 +160,16 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
           </div>
         </div>
 
-        {user.profile && (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-3 mt-6 pt-5 border-t border-sutra-line-2 text-[13px]">
-            {[
-              ["Employee ID", user.profile.employee_id],
-              ["Designation", user.profile.designation_rank],
-              ["Cadre / Service", user.profile.cadre_service],
-              ["State", user.profile.state],
-              ["District", user.profile.district],
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-3 mt-6 pt-5 border-t border-sutra-line-2 text-[13px]">
+          {[
+            ["First Name", user.profile?.first_name],
+            ["Last Name", user.profile?.last_name],
+            ["Mobile Number", (user as unknown as { whatsapp_number?: string; phone?: string }).whatsapp_number || (user as unknown as { phone?: string }).phone],
+            ["Employee ID", user.profile?.employee_id],
+            ["Designation", user.profile?.designation_rank],
+            ["Cadre / Service", user.profile?.cadre_service],
+            ["State", user.profile?.state],
+            ["District", user.profile?.district],
             ].map(([label, value]) => (
               <div key={label as string}>
                 <p className="text-[11px] font-bold uppercase tracking-wide text-sutra-ink-3 mb-0.5">{label}</p>
@@ -169,7 +177,6 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
               </div>
             ))}
           </div>
-        )}
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6">
