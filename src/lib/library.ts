@@ -50,6 +50,15 @@ export const library = {
     );
     return r.data;
   },
+
+  /** Cached counts per document kind for the Library toggle tabs. */
+  counts: async (): Promise<{ all: number; bare_act: number; book: number; judgment: number }> => {
+    const r = await request<{
+      success: boolean;
+      data: { all: number; bare_act: number; book: number; judgment: number };
+    }>("/api/v1/library/counts");
+    return r.data;
+  },
 };
 
 export interface LibraryQuotaUserRow {

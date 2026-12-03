@@ -155,6 +155,7 @@ export interface CorpusListParams {
   party?: string;
   search?: string;
   doc_kind?: "all" | "bare_act" | "book" | "judgment";
+  category?: string;
   sort_by?: CorpusSortField;
   sort_dir?: "asc" | "desc";
   limit?: number;

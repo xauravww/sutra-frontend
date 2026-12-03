@@ -14,6 +14,31 @@ import { SearchInput, FilterSelect, EmptyState, ErrorState } from "@/components/
 const PAGE_SIZE = 30;
 const ALLOWED_ROLES = ["judiciary", "legal_practitioner", "admin", "owner"];
 
+const BARE_ACT_CATEGORIES = [
+  { value: "criminal", label: "Criminal Law & Police" },
+  { value: "civil", label: "Civil, Property & Contracts" },
+  { value: "family", label: "Family & Personal Law" },
+  { value: "constitutional", label: "Election & Constitutional" },
+  { value: "corporate", label: "Tax, Banking & Corporate" },
+  { value: "ip_tech", label: "IP & Technology" },
+  { value: "labour_env", label: "Labour, Environment & Energy" },
+];
+
+const BOOK_TYPES = [
+  { value: "Book", label: "Book" },
+  { value: "Commentary", label: "Commentary" },
+  { value: "Reference Book", label: "Reference Book" },
+  { value: "Textbook", label: "Textbook" },
+];
+
+const STATUTE_SORT_OPTIONS = [
+  { value: "title:asc", label: "Title (A→Z ↑)" },
+  { value: "title:desc", label: "Title (Z→A ↓)" },
+  { value: "year:desc", label: "Act Year (Newest ↓)" },
+  { value: "year:asc", label: "Act Year (Oldest ↑)" },
+  { value: "updated_at:desc", label: "Recently Added (↓)" },
+];
+
 /**
  * Pull the case identifier out of a corpus citation like
  * `1013622_HBHC010235882023_1_2025-10-16_d39813d9d7c9` →
@@ -48,6 +73,8 @@ export default function LibraryPage() {
   const [search, setSearch] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
   const [docKind, setDocKind] = useState<"all" | "bare_act" | "book" | "judgment">("all");
+  const [bareActCategory, setBareActCategory] = useState("");
+  const [kindCounts, setKindCounts] = useState<{ all: number; bare_act: number; book: number; judgment: number } | null>(null);
   const [facets, setFacets] = useState<CorpusFacets | null>(null);
   const [courtType, setCourtType] = useState("");
   const [court, setCourt] = useState("");
@@ -77,11 +104,12 @@ export default function LibraryPage() {
     }
   }, [user, canAccess, router]);
 
-  // Today's download quota.
+  // Today's download quota + tab counts.
   useEffect(() => {
     if (!canAccess) return;
     let cancelled = false;
     library.quota().then((q) => { if (!cancelled) setQuota(q); }).catch(() => {});
+    library.counts().then((c) => { if (!cancelled) setKindCounts(c); }).catch(() => {});
     return () => { cancelled = true; };
   }, [canAccess]);
 
@@ -99,6 +127,7 @@ export default function LibraryPage() {
     const params: Partial<CorpusListParams> = {
       search: appliedSearch || undefined,
       doc_kind: docKind !== "all" ? docKind : undefined,
+      category: docKind === "bare_act" && bareActCategory ? bareActCategory : undefined,
       court: court || undefined,
       court_type: courtType || undefined,
       case_type: caseType || undefined,
@@ -126,7 +155,7 @@ export default function LibraryPage() {
       setInitialLoading(false);
       setLoadingMore(false);
     }
-    }, [appliedSearch, docKind, court, courtType, caseType, stateFilter, judge, year, benchType, bench, month, sortBy, sortDir]);
+    }, [appliedSearch, docKind, bareActCategory, court, courtType, caseType, stateFilter, judge, year, benchType, bench, month, sortBy, sortDir]);
 
   // First page — re-runs whenever the toolbar state changes (resets the list).
   useEffect(() => {
@@ -198,9 +227,21 @@ export default function LibraryPage() {
     for (let y = facets.year_max; y >= facets.year_min; y -= 1) years.push(String(y));
   }
 
-  const filterCount = [courtType, court, caseType, stateFilter, judge, year, benchType, bench, month].filter(Boolean).length;
+  const filterCount = [
+    bareActCategory,
+    courtType,
+    court,
+    caseType,
+    stateFilter,
+    judge,
+    year,
+    benchType,
+    bench,
+    month,
+  ].filter(Boolean).length;
 
   const clearFilters = () => {
+    setBareActCategory("");
     setCourtType("");
     setCourt("");
     setCaseType("");
@@ -288,10 +329,10 @@ export default function LibraryPage() {
           <div className="flex flex-wrap items-center gap-1.5 mb-3" role="tablist" aria-label="Document category">
             {(
               [
-                { value: "all", label: "All" },
-                { value: "bare_act", label: "Bare Acts" },
-                { value: "book", label: "Books & Reference" },
-                { value: "judgment", label: "Court Judgments" },
+                { value: "all", label: "All", count: kindCounts?.all },
+                { value: "bare_act", label: "Bare Acts", count: kindCounts?.bare_act },
+                { value: "book", label: "Books & Reference", count: kindCounts?.book },
+                { value: "judgment", label: "Court Judgments", count: kindCounts?.judgment },
               ] as const
             ).map((tab) => {
               const active = docKind === tab.value;
@@ -303,6 +344,10 @@ export default function LibraryPage() {
                   aria-selected={active}
                   onClick={() => {
                     setDocKind(tab.value);
+                    setBareActCategory("");
+                    setCaseType("");
+                    setYear("");
+                    setMonth("");
                     if (tab.value === "bare_act" || tab.value === "book") {
                       setCourtType("");
                       setCourt("");
@@ -310,16 +355,25 @@ export default function LibraryPage() {
                       setJudge("");
                       setBenchType("");
                       setBench("");
-                      setMonth("");
+                      setSortBy("title");
+                      setSortDir("asc");
+                    } else {
+                      setSortBy("updated_at");
+                      setSortDir("desc");
                     }
                   }}
-                  className={`px-3.5 py-1.5 rounded-full text-[13px] font-semibold border transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-semibold border transition-colors cursor-pointer ${
                     active
                       ? "bg-navy text-white border-navy"
                       : "bg-sutra-bg/60 text-sutra-ink-2 border-sutra-line hover:text-navy hover:border-navy/40"
                   }`}
                 >
-                  {tab.label}
+                  <span>{tab.label}</span>
+                  {typeof tab.count === "number" && (
+                    <span className={`text-[11px] font-medium ${active ? "text-white/80" : "text-sutra-ink-3"}`}>
+                      ({tab.count.toLocaleString("en-IN")})
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -347,36 +401,67 @@ export default function LibraryPage() {
                 pickSort(by);
                 setSortDir(dir === "asc" ? "asc" : "desc");
               }}
-              options={CORPUS_SORT_OPTIONS.flatMap((o) => [
-                { value: `${o.value}:desc`, label: `${o.label} (Z→A ↓)` },
-                { value: `${o.value}:asc`, label: `${o.label} (A→Z ↑)` },
-              ])}
+              options={
+                docKind === "bare_act" || docKind === "book"
+                  ? STATUTE_SORT_OPTIONS
+                  : CORPUS_SORT_OPTIONS.flatMap((o) => [
+                      { value: `${o.value}:desc`, label: `${o.label} (Z→A ↓)` },
+                      { value: `${o.value}:asc`, label: `${o.label} (A→Z ↑)` },
+                    ])
+              }
             />
-            {(docKind === "all" || docKind === "judgment") && (facets?.court_types?.length ?? 0) > 0 && (
+            {docKind === "bare_act" && (
+              <FilterSelect
+                value={bareActCategory}
+                onChange={setBareActCategory}
+                options={BARE_ACT_CATEGORIES}
+                allLabel="All Subjects"
+              />
+            )}
+            {docKind === "book" && (
+              <FilterSelect
+                value={caseType}
+                onChange={setCaseType}
+                options={BOOK_TYPES}
+                allLabel="All Book Types"
+              />
+            )}
+            {docKind === "judgment" && (facets?.court_types?.length ?? 0) > 0 && (
               <FilterSelect value={courtType} onChange={setCourtType} options={toOptions(facets?.court_types)} allLabel="Court Level" />
             )}
-            {(docKind === "all" || docKind === "judgment") && (facets?.courts?.length ?? 0) > 0 && (
+            {docKind === "judgment" && (facets?.courts?.length ?? 0) > 0 && (
               <FilterSelect value={court} onChange={setCourt} options={toOptions(facets?.courts)} allLabel="Specific Court" />
             )}
-            {(facets?.case_types?.length ?? 0) > 0 && (
-              <FilterSelect value={caseType} onChange={setCaseType} options={toOptions(facets?.case_types)} allLabel="Case Type" />
+            {(docKind === "all" || docKind === "judgment") && (facets?.case_types?.length ?? 0) > 0 && (
+              <FilterSelect
+                value={caseType}
+                onChange={setCaseType}
+                options={toOptions(
+                  docKind === "judgment"
+                    ? (facets?.case_types ?? []).filter(
+                        (ct) => !["Bare Act", "Book", "Commentary", "Reference Book", "Textbook"].includes(ct)
+                      )
+                    : facets?.case_types
+                )}
+                allLabel="Case Type"
+              />
             )}
-            {(docKind === "all" || docKind === "judgment") && (facets?.states?.length ?? 0) > 0 && (
+            {docKind === "judgment" && (facets?.states?.length ?? 0) > 0 && (
               <FilterSelect value={stateFilter} onChange={setStateFilter} options={toOptions(facets?.states)} allLabel="State" />
             )}
-            {(docKind === "all" || docKind === "judgment") && (facets?.judges?.length ?? 0) > 0 && (
+            {docKind === "judgment" && (facets?.judges?.length ?? 0) > 0 && (
               <FilterSelect value={judge} onChange={setJudge} options={toOptions(facets?.judges)} allLabel="Judge" />
             )}
             {years.length > 0 && (
               <FilterSelect value={year} onChange={setYear} options={years.map((y) => ({ value: y, label: y }))} allLabel="Year" />
             )}
-            {(docKind === "all" || docKind === "judgment") && year && (
+            {docKind === "judgment" && year && (
               <FilterSelect value={month} onChange={setMonth} options={MONTH_LABELS.map((label, i) => ({ value: String(i + 1), label }))} allLabel="Month" />
             )}
-            {(docKind === "all" || docKind === "judgment") && (facets?.bench_types?.length ?? 0) > 0 && (
+            {docKind === "judgment" && (facets?.bench_types?.length ?? 0) > 0 && (
               <FilterSelect value={benchType} onChange={setBenchType} options={toOptions(facets?.bench_types)} allLabel="Bench Size" />
             )}
-            {(docKind === "all" || docKind === "judgment") && (facets?.benches?.length ?? 0) > 0 && (
+            {docKind === "judgment" && (facets?.benches?.length ?? 0) > 0 && (
               <FilterSelect value={bench} onChange={setBench} options={toOptions(facets?.benches)} allLabel="All benches" />
             )}
             {filterCount > 0 && (
