@@ -553,6 +553,13 @@ export const aiChat = {
     return { content: accumulated || assistantMessage?.content || "", assistantMessage };
   },
 
+  renameSession: (sessionId: number, title: string) =>
+    request<{ id: number; title: string }>(`/api/v1/ai-chat/sessions/${sessionId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title }),
+    }),
+
   deleteSession: (sessionId: number) =>
     request(`/api/v1/ai-chat/sessions/${sessionId}`, { method: "DELETE" }),
 

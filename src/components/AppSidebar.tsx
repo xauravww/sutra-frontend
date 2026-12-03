@@ -52,6 +52,10 @@ export default function AppSidebar({
   }, []);
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [renameTarget, setRenameTarget] = useState<{ id: number; title: string } | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+  const [renameError, setRenameError] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<{ id: number; title: string } | null>(null);
   const { confirm } = useNotify();
 
   const isJudiciary = user?.role === "judiciary";
@@ -279,7 +283,7 @@ export default function AppSidebar({
                 return (
                   <div
                     key={s.id}
-                    className={`group flex items-center gap-1 rounded-lg transition-colors ${
+                    className={`group flex items-center gap-1 overflow-hidden rounded-lg transition-colors ${
                       active
                         ? "bg-white text-navy font-semibold shadow-xs"
                         : "text-sutra-ink-2 hover:bg-white/80 hover:text-sutra-ink"
@@ -299,6 +303,23 @@ export default function AppSidebar({
                       title={s.title}
                     >
                       {s.title}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setRenameTarget({ id: s.id, title: s.title });
+                        setRenameValue(s.title);
+                        setRenameError("");
+                      }}
+                      title="Rename chat"
+                      aria-label={`Rename ${s.title}`}
+                      className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1.5 rounded-md text-sutra-ink-3 hover:text-navy hover:bg-tint transition-all cursor-pointer flex-none"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5">
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                      </svg>
                     </button>
                     <button
                       type="button"
@@ -386,6 +407,131 @@ export default function AppSidebar({
           <aside className="relative w-[260px] max-w-[80vw] h-full z-50 shadow-xl">
             {sidebarContent}
           </aside>
+        </div>
+      )}
+
+      {/* Custom Rename Chat Modal */}
+      {renameTarget && (
+        <div
+          className="fixed inset-0 z-[70] bg-black/40 flex items-center justify-center p-4"
+          onClick={() => setRenameTarget(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Rename chat"
+        >
+          <div
+            className="bg-white border border-sutra-line rounded-2xl shadow-xl w-full max-w-[380px] p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-[16px] font-bold text-sutra-ink mb-3">Rename chat</h3>
+            <input
+              type="text"
+              value={renameValue}
+              onChange={(e) => setRenameValue(e.target.value)}
+              onKeyDown={async (e) => {
+                if (e.key === "Enter") {
+                  const next = renameValue.trim();
+                  if (!next || next === renameTarget.title) {
+                    setRenameTarget(null);
+                    return;
+                  }
+                  try {
+                    await aiChat.renameSession(renameTarget.id, next);
+                    setSessions((prev) =>
+                      prev.map((x) => (x.id === renameTarget.id ? { ...x, title: next } : x))
+                    );
+                    setRenameTarget(null);
+                  } catch (err) {
+                    setRenameError(err instanceof Error ? err.message : "Failed to rename chat");
+                  }
+                }
+              }}
+              autoFocus
+              className="w-full h-10 rounded-lg border border-sutra-line px-3 text-[14px] text-sutra-ink outline-none focus:border-navy"
+            />
+            {renameError && (
+              <p className="mt-2 text-[12.5px] font-medium text-red-600">{renameError}</p>
+            )}
+            <div className="flex justify-end gap-2 mt-4">
+              <button
+                type="button"
+                onClick={() => setRenameTarget(null)}
+                className="px-3.5 py-2 rounded-lg border border-sutra-line text-[13px] font-semibold text-sutra-ink-2 hover:bg-sutra-bg cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const next = renameValue.trim();
+                  if (!next || next === renameTarget.title) {
+                    setRenameTarget(null);
+                    return;
+                  }
+                  try {
+                    await aiChat.renameSession(renameTarget.id, next);
+                    setSessions((prev) =>
+                      prev.map((x) => (x.id === renameTarget.id ? { ...x, title: next } : x))
+                    );
+                    setRenameTarget(null);
+                  } catch (err) {
+                    setRenameError(err instanceof Error ? err.message : "Failed to rename chat");
+                  }
+                }}
+                className="px-3.5 py-2 rounded-lg bg-navy text-white text-[13px] font-semibold hover:bg-navy-dark cursor-pointer"
+              >
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Custom Delete Chat Modal */}
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-[70] bg-black/40 flex items-center justify-center p-4"
+          onClick={() => setDeleteTarget(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Delete chat"
+        >
+          <div
+            className="bg-white border border-sutra-line rounded-2xl shadow-xl w-full max-w-[380px] p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-[16px] font-bold text-sutra-ink mb-1.5">Delete chat?</h3>
+            <p className="text-[13.5px] text-sutra-ink-2 mb-4">
+              &ldquo;{deleteTarget.title}&rdquo; will be permanently deleted.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="px-3.5 py-2 rounded-lg border border-sutra-line text-[13px] font-semibold text-sutra-ink-2 hover:bg-sutra-bg cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await aiChat.deleteSession(deleteTarget.id);
+                    setSessions((prev) => prev.filter((x) => x.id !== deleteTarget.id));
+                    if (activeSessionId === deleteTarget.id) {
+                      onSelectSession?.(null);
+                    }
+                  } catch {
+                    // ignore
+                  }
+                  setDeleteTarget(null);
+                }}
+                className="px-3.5 py-2 rounded-lg bg-red-600 text-white text-[13px] font-semibold hover:bg-red-700 cursor-pointer"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </>
