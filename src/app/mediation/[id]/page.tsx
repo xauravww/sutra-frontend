@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import TopBar from "@/components/TopBar";
 import AppSidebar from "@/components/AppSidebar";
+import CustomPdfViewer from "@/components/CustomPdfViewer";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { mediation, type MediationSession } from "@/lib/api";
@@ -936,7 +937,7 @@ export default function MediationSessionPage() {
             </button>
           </div>
           <div className="flex-1 min-h-0 bg-white">
-            <iframe src={refViewer.url} title={refViewer.title} className="w-full h-full border-0" />
+            <CustomPdfViewer url={refViewer.url} title={refViewer.title} />
           </div>
         </div>
       )}

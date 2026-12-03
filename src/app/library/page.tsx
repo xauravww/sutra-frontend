@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
+import CustomPdfViewer from "@/components/CustomPdfViewer";
 import { useAuth } from "@/lib/auth-context";
 import { library } from "@/lib/library";
 import { ApiError } from "@/lib/api";
@@ -299,11 +300,9 @@ export default function LibraryPage() {
                 Open in new tab ↗
               </a>
             </div>
-            <iframe
-              src={viewingPdf.url}
-              title={viewingPdf.title}
-              className="flex-1 w-full rounded-2xl border border-sutra-line bg-white"
-            />
+            <div className="flex-1 min-h-0 rounded-2xl border border-sutra-line overflow-hidden bg-white">
+              <CustomPdfViewer url={viewingPdf.url} title={viewingPdf.title} />
+            </div>
           </div>
         ) : (
           <>

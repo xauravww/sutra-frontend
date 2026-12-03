@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import TopBar from "@/components/TopBar";
+import CustomPdfViewer from "@/components/CustomPdfViewer";
 import { Spinner } from "@/components/ui/Button";
 import { judicialCases, aiChat, ApiError, type JudicialCaseDetail, type JudicialDocument, type JudicialCaseCard } from "@/lib/api";
 // Mirror of the backend's upload caps (tvsbackend/src/config/uploadLimits.config.ts)
@@ -2062,11 +2063,10 @@ export default function CaseDetailPage() {
               </div>
             )}
             {viewerUrl && (
-              <iframe
+              <CustomPdfViewer
                 key={viewerUrl}
-                src={viewerUrl}
+                url={viewerUrl}
                 title={viewerDoc.original_filename}
-                className="w-full h-full border-0 bg-white"
               />
             )}
           </div>
