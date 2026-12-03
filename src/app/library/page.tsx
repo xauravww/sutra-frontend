@@ -309,7 +309,7 @@ export default function LibraryPage() {
           <>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h1 className="text-[22px] sm:text-[26px] font-bold tracking-tight text-sutra-ink leading-tight">Library</h1>
+            <h1 className="text-[22px] sm:text-[26px] font-bold tracking-tight text-sutra-ink leading-tight">Libraries</h1>
             <p className="text-[13px] text-sutra-ink-3 mt-0.5">
               Case-law corpus documents: search, filter and sort, then open the judgment.
             </p>

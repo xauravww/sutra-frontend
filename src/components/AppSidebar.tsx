@@ -52,6 +52,7 @@ export default function AppSidebar({
   }, []);
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [chatSearch, setChatSearch] = useState("");
   const [renameTarget, setRenameTarget] = useState<{ id: number; title: string } | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [renameError, setRenameError] = useState("");
@@ -110,7 +111,7 @@ export default function AppSidebar({
       ),
     },
     {
-      label: "Library",
+      label: "Libraries",
       href: "/library",
       show: isJudiciary || isPractitioner,
       icon: (
@@ -269,6 +270,28 @@ export default function AppSidebar({
               Recents
             </span>
           </div>
+          <div className="px-1.5 pb-2">
+            <div className="relative">
+              <input
+                type="text"
+                value={chatSearch}
+                onChange={(e) => setChatSearch(e.target.value)}
+                placeholder="Search chats..."
+                aria-label="Search chats"
+                className="w-full h-8 rounded-lg border border-sutra-line bg-white pl-2.5 pr-7 text-[12.5px] text-sutra-ink placeholder:text-sutra-ink-3 outline-none focus:border-navy"
+              />
+              {chatSearch && (
+                <button
+                  type="button"
+                  onClick={() => setChatSearch("")}
+                  aria-label="Clear chat search"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[13px] text-sutra-ink-3 hover:text-navy cursor-pointer"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          </div>
 
           <div className="flex-1 overflow-y-auto space-y-0.5 pr-0.5">
             {loadingHistory ? (
@@ -278,7 +301,12 @@ export default function AppSidebar({
                 No recent chats yet
               </div>
             ) : (
-              sessions.map((s) => {
+              sessions
+                .filter((s) =>
+                  !chatSearch.trim() ||
+                  s.title.toLowerCase().includes(chatSearch.trim().toLowerCase())
+                )
+                .map((s) => {
                 const active = activeSessionId === s.id;
                 return (
                   <div

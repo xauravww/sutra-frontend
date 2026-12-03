@@ -20,21 +20,33 @@ export default function LandingNav() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-sutra-line bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-5">
-          <div className="flex items-center gap-8">
+        <div className="mx-auto grid h-16 max-w-6xl grid-cols-[1fr_auto] md:grid-cols-3 items-center px-4 sm:px-5">
+          <div className="flex items-center">
             <Link href="/" className="flex items-center" aria-label="Sutra home">
               <Logo className="h-6 w-auto sm:h-7" />
             </Link>
-            <nav className="hidden md:flex items-center gap-6" aria-label="Sections">
-              <Link
-                href="/about"
-                className="text-[14px] font-medium text-sutra-ink-2 transition-colors hover:text-navy"
-              >
-                About
-              </Link>
-            </nav>
           </div>
-          <nav className="flex items-center gap-3 sm:gap-6" aria-label="Account">
+          <nav className="hidden md:flex items-center justify-center gap-7" aria-label="Main">
+            <Link
+              href="/"
+              className="text-[14px] font-medium text-sutra-ink-2 transition-colors hover:text-navy"
+            >
+              Home
+            </Link>
+            <Link
+              href="/about"
+              className="text-[14px] font-medium text-sutra-ink-2 transition-colors hover:text-navy"
+            >
+              About
+            </Link>
+            <Link
+              href="/contact"
+              className="text-[14px] font-medium text-sutra-ink-2 transition-colors hover:text-navy"
+            >
+              Contact Us
+            </Link>
+          </nav>
+          <nav className="flex items-center justify-end gap-3 sm:gap-6" aria-label="Account">
             <Link
               href="/login"
               className="hidden text-[15px] font-medium text-sutra-ink-2 transition-colors hover:text-navy min-[420px]:inline"
@@ -85,11 +97,25 @@ export default function LandingNav() {
             </div>
             <nav className="flex flex-col gap-1 p-5">
               <Link
+                href="/"
+                onClick={() => setOpen(false)}
+                className="px-3 py-2.5 text-[15px] font-medium text-sutra-ink-2 hover:text-navy hover:bg-sutra-bg transition-colors"
+              >
+                Home
+              </Link>
+              <Link
                 href="/about"
                 onClick={() => setOpen(false)}
                 className="px-3 py-2.5 text-[15px] font-medium text-sutra-ink-2 hover:text-navy hover:bg-sutra-bg transition-colors"
               >
                 About
+              </Link>
+              <Link
+                href="/contact"
+                onClick={() => setOpen(false)}
+                className="px-3 py-2.5 text-[15px] font-medium text-sutra-ink-2 hover:text-navy hover:bg-sutra-bg transition-colors"
+              >
+                Contact Us
               </Link>
               <Link
                 href="/login"

@@ -214,7 +214,7 @@ function Footer() {
         </div>
         <div className="mt-6 border-t border-sutra-line/60 pt-6 text-center md:text-left">
           <p className="text-[12.5px] text-sutra-ink-3">
-            &copy; {new Date().getFullYear()} Sutra. All rights reserved.
+            &copy; 2024 Sutra. All rights reserved.
           </p>
         </div>
       </div>

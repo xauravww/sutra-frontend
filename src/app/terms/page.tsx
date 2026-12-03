@@ -97,7 +97,7 @@ export default function TermsPage() {
 
       <footer className="border-t border-sutra-line bg-white py-8 text-sutra-ink-3">
         <div className="mx-auto flex max-w-4xl flex-col items-center justify-between gap-4 px-5 sm:flex-row text-[13px]">
-          <p>&copy; {new Date().getFullYear()} Sutra. All rights reserved.</p>
+          <p>&copy; 2024 Sutra. All rights reserved.</p>
           <div className="flex items-center gap-6">
             <Link href="/" className="hover:text-navy transition-colors">
               Home

@@ -39,8 +39,28 @@ export default function AboutPage() {
               About Sutra
             </h1>
             <p className="mt-2 text-[15px] text-sutra-ink-2">
-              Leadership &amp; Legal Advisory Board
+              Legal Intelligence Workspace
             </p>
+
+            {/* Mission & Vision */}
+            <section className="mt-8 pt-8 border-t border-sutra-line grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="border border-sutra-line bg-sutra-bg/40 p-6">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-navy mb-2">
+                  Our Mission
+                </p>
+                <p className="text-[14.5px] leading-relaxed text-sutra-ink-2">
+                  To equip judges, mediators, and legal practitioners with structured case intelligence that turns scattered filings and evidence into one clear, reviewable record.
+                </p>
+              </div>
+              <div className="border border-sutra-line bg-sutra-bg/40 p-6">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-navy mb-2">
+                  Our Vision
+                </p>
+                <p className="text-[14.5px] leading-relaxed text-sutra-ink-2">
+                  A faster, more transparent justice and dispute-resolution ecosystem where every decision-maker has instant clarity over facts, law, and evidence.
+                </p>
+              </div>
+            </section>
 
             {/* Head of Legal Advisory Board */}
             <section className="mt-10 pt-8 border-t border-sutra-line">
@@ -102,7 +122,7 @@ export default function AboutPage() {
 
       <footer className="border-t border-sutra-line bg-white py-8">
         <div className="mx-auto flex max-w-4xl flex-col items-center justify-between gap-4 px-5 text-[13px] text-sutra-ink-3 sm:flex-row sm:px-6">
-          <p>&copy; {new Date().getFullYear()} Sutra. All rights reserved.</p>
+          <p>&copy; 2024 Sutra. All rights reserved.</p>
           <div className="flex items-center gap-5">
             <Link href="/about" className="hover:text-navy transition-colors">
               About

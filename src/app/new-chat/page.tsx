@@ -44,6 +44,8 @@ function NewChatContent() {
   );
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chatInput, setChatInput] = useState("");
+  const [attachedPdf, setAttachedPdf] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [sendingChat, setSendingChat] = useState(false);
   const [streamPhase, setStreamPhase] = useState<StreamPhase>("idle");
   const [streamingText, setStreamingText] = useState<string | null>(null);
@@ -188,6 +190,7 @@ function NewChatContent() {
       let text = "";
       try {
         const result = await aiChat.sendMessageStream(sessionId, prompt, {
+          pdf: attachedPdf ?? undefined,
           signal: controller.signal,
           retry,
           onUserMessage: () => {
@@ -271,6 +274,7 @@ function NewChatContent() {
     if (!text || sendingChat) return;
 
     setChatInput("");
+    setAttachedPdf(null);
     setStreamFailure(null);
 
     const optimisticMsg: ChatMessage = {
@@ -561,25 +565,65 @@ function NewChatContent() {
                 <p className="text-[11.5px] text-sutra-ink-3 text-center mb-2">
                   Sutra is just your assistant. Kindly take a decision by your own will.
                 </p>
-                <form onSubmit={handleSendChat} className="flex items-center gap-2 bg-white border border-sutra-line rounded-full px-4 py-2 shadow-sm">
-                  <input
-                    type="text"
-                    value={chatInput}
-                    onChange={(e) => setChatInput(e.target.value)}
-                    placeholder={busy ? "Generating a response" : "Ask Sutra"}
-                    className="flex-1 bg-transparent border-0 text-[15px] text-sutra-ink placeholder:text-sutra-ink-3 focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!chatInput.trim() || sendingChat}
-                    aria-label="Send message"
-                    className="w-8 h-8 rounded-full bg-navy text-white grid place-items-center disabled:opacity-40 cursor-pointer"
-                  >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
-                      <line x1="12" y1="19" x2="12" y2="5" />
-                      <polyline points="5 12 12 5 19 12" />
-                    </svg>
-                  </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    if (f) setAttachedPdf(f);
+                    e.target.value = "";
+                  }}
+                />
+                <form onSubmit={handleSendChat} className="bg-white border border-sutra-line rounded-3xl px-4 py-3 shadow-sm">
+                  {attachedPdf && (
+                    <div className="mb-2 flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-lg border border-sutra-line bg-sutra-bg px-2.5 py-1 text-[12px] font-medium text-sutra-ink">
+                        <span className="truncate max-w-[220px]">{attachedPdf.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => setAttachedPdf(null)}
+                          aria-label="Remove attached PDF"
+                          className="text-sutra-ink-3 hover:text-red-600 cursor-pointer"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      title="Attach PDF"
+                      aria-label="Attach PDF"
+                      className="w-9 h-9 rounded-full border border-sutra-line text-sutra-ink-2 hover:text-navy hover:border-navy/40 grid place-items-center flex-none cursor-pointer transition-colors"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+                        <line x1="12" y1="5" x2="12" y2="19" />
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                      </svg>
+                    </button>
+                    <input
+                      type="text"
+                      value={chatInput}
+                      onChange={(e) => setChatInput(e.target.value)}
+                      placeholder={busy ? "Generating a response" : "Ask Sutra"}
+                      className="flex-1 min-h-[36px] bg-transparent border-0 text-[15.5px] text-sutra-ink placeholder:text-sutra-ink-3 focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={(!chatInput.trim() && !attachedPdf) || sendingChat}
+                      aria-label="Send message"
+                      className="w-9 h-9 rounded-full bg-navy text-white grid place-items-center disabled:opacity-40 cursor-pointer flex-none"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+                        <line x1="12" y1="19" x2="12" y2="5" />
+                        <polyline points="5 12 12 5 19 12" />
+                      </svg>
+                    </button>
+                  </div>
                 </form>
               </div>
             ) : (
@@ -587,25 +631,65 @@ function NewChatContent() {
                 <h1 className="text-[24px] sm:text-[30px] font-semibold tracking-tight text-sutra-ink text-center mb-6">
                   What&apos;s on the agenda today?
                 </h1>
-                <form onSubmit={handleSendChat} className="w-full max-w-[680px] flex items-center gap-2 bg-white border border-sutra-line rounded-full px-4 py-2.5 shadow-sm mb-8">
-                  <input
-                    type="text"
-                    value={chatInput}
-                    onChange={(e) => setChatInput(e.target.value)}
-                    placeholder="Ask Sutra"
-                    className="flex-1 bg-transparent border-0 text-[15px] text-sutra-ink placeholder:text-sutra-ink-3 focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!chatInput.trim() || sendingChat}
-                    aria-label="Send message"
-                    className="w-8 h-8 rounded-full bg-navy text-white grid place-items-center disabled:opacity-40 cursor-pointer"
-                  >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
-                      <line x1="12" y1="19" x2="12" y2="5" />
-                      <polyline points="5 12 12 5 19 12" />
-                    </svg>
-                  </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    if (f) setAttachedPdf(f);
+                    e.target.value = "";
+                  }}
+                />
+                <form onSubmit={handleSendChat} className="w-full max-w-[760px] bg-white border border-sutra-line rounded-3xl px-4 py-3.5 shadow-sm mb-8">
+                  {attachedPdf && (
+                    <div className="mb-2 flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-lg border border-sutra-line bg-sutra-bg px-2.5 py-1 text-[12px] font-medium text-sutra-ink">
+                        <span className="truncate max-w-[220px]">{attachedPdf.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => setAttachedPdf(null)}
+                          aria-label="Remove attached PDF"
+                          className="text-sutra-ink-3 hover:text-red-600 cursor-pointer"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      title="Attach PDF"
+                      aria-label="Attach PDF"
+                      className="w-9 h-9 rounded-full border border-sutra-line text-sutra-ink-2 hover:text-navy hover:border-navy/40 grid place-items-center flex-none cursor-pointer transition-colors"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+                        <line x1="12" y1="5" x2="12" y2="19" />
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                      </svg>
+                    </button>
+                    <input
+                      type="text"
+                      value={chatInput}
+                      onChange={(e) => setChatInput(e.target.value)}
+                      placeholder="Ask Sutra"
+                      className="flex-1 min-h-[38px] bg-transparent border-0 text-[15.5px] text-sutra-ink placeholder:text-sutra-ink-3 focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={(!chatInput.trim() && !attachedPdf) || sendingChat}
+                      aria-label="Send message"
+                      className="w-9 h-9 rounded-full bg-navy text-white grid place-items-center disabled:opacity-40 cursor-pointer flex-none"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+                        <line x1="12" y1="19" x2="12" y2="5" />
+                        <polyline points="5 12 12 5 19 12" />
+                      </svg>
+                    </button>
+                  </div>
                 </form>
               </div>
             )}
