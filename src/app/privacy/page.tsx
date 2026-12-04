@@ -36,7 +36,7 @@ export default function PrivacyPage() {
               Privacy Policy
             </h1>
             <p className="mt-2 text-[13.5px] text-sutra-ink-3">
-              Last updated: November 2026
+              Last updated: December 2026
             </p>
 
             <div className="mt-8 space-y-8 text-[15px] leading-relaxed text-sutra-ink-2">
@@ -47,7 +47,7 @@ export default function PrivacyPage() {
                 <p>
                   Sutra is built specifically for adjudicators, mediators, and legal practitioners.
                   We treat all case filings, party submissions, exhibits, and notes with strict confidentiality.
-                  Your matter data is isolated to your organization and is never shared, sold, or used to train public machine learning models.
+                  Your matter data is never sold or shared with third parties. To continually improve Sutra&apos;s accuracy, legal tools, and user experience, we learn from user data and feedback as part of operating and evolving the platform.
                 </p>
               </section>
 

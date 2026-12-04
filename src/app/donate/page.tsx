@@ -63,6 +63,14 @@ export default function DonatePage() {
                   Subscriptions are right now waived off for a limited time, so you can use Sutra&apos;s full workspace free while we grow together with the legal community.
                 </p>
               </div>
+              <div className="sm:col-span-2 border border-sutra-line bg-sutra-bg/40 p-6">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-navy mb-2">
+                  Built &amp; Sustained Independently
+                </p>
+                <p className="text-[14.5px] leading-relaxed text-sutra-ink-2">
+                  Right now, we are handling everything on our own, from managing ongoing compute costs to storing and training on crores of legal documents and knowledge. We are also learning from user data and evolving every day with your feedback, and any contribution directly helps keep Sutra fast, reliable, and accessible.
+                </p>
+              </div>
             </section>
 
             {/* Razorpay CTA / Fallback */}

@@ -36,7 +36,7 @@ export default function TermsPage() {
               Terms of Service
             </h1>
             <p className="mt-2 text-[13.5px] text-sutra-ink-3">
-              Last updated: November 2026
+              Last updated: December 2026
             </p>
 
             <div className="mt-8 space-y-8 text-[15px] leading-relaxed text-sutra-ink-2">
@@ -68,7 +68,7 @@ export default function TermsPage() {
                 </h2>
                 <p>
                   All case files, filings, submissions, evidence, notes, and work product remain the exclusive property of the user and their respective organizations.
-                  Sutra provides the indexing, verification, and workspace tools to organize and review those materials.
+                  Sutra provides the indexing, verification, and workspace tools to organize and review those materials. By using Sutra, you acknowledge that we may learn from user data and feedback to improve platform performance, model quality, and legal research capabilities.
                 </p>
               </section>
 
