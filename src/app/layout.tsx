@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Public_Sans, Newsreader, Inter } from "next/font/google";
 import ClientProviders from "@/components/ClientProviders";
 import SkipLink from "@/components/SkipLink";
@@ -58,6 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </svg>
           </span>
         </Link>
+        <Script defer src="https://saltinsocial.com/t.js" data-site="sis_9594808a0263f56c553e4ea0" strategy="afterInteractive" />
       </body>
     </html>
   );
