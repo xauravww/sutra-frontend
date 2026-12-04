@@ -1095,6 +1095,22 @@ export interface UpdateProfilePayload {
   preferred_language?: string;
 }
 
+export interface CaseMemoryPreference {
+  enabled: boolean;
+  case_types: string[];
+  court_types: string[];
+  courts: string[];
+}
+
+export interface CaseMemoryResponse {
+  preference: CaseMemoryPreference;
+  available: {
+    case_types: string[];
+    court_types: string[];
+    courts: string[];
+  };
+}
+
 export const user = {
   getProfile: () =>
     request<{ success: boolean; data: UserProfile }>("/api/v1/users/me"),
@@ -1104,6 +1120,18 @@ export const user = {
       method: "PUT",
       json: data,
     }),
+
+  getCaseMemoryPreference: () =>
+    request<{ success: boolean; data: CaseMemoryResponse }>("/api/v1/users/me/case-memory"),
+
+  updateCaseMemoryPreference: (data: CaseMemoryPreference) =>
+    request<{ success: boolean; message: string; data: CaseMemoryPreference }>(
+      "/api/v1/users/me/case-memory",
+      {
+        method: "PUT",
+        json: data,
+      }
+    ),
 };
 
 /* ------------------------------------------------------------------ */
