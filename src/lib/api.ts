@@ -1111,6 +1111,25 @@ export interface CaseMemoryResponse {
   };
 }
 
+export interface PersonalLibraryDoc {
+  id: number;
+  title: string;
+  doc_type: string;
+  content: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface UserMemoryItem {
+  id: number;
+  category: string;
+  content: string;
+  weight: number;
+  pinned: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export const user = {
   getProfile: () =>
     request<{ success: boolean; data: UserProfile }>("/api/v1/users/me"),
@@ -1132,6 +1151,54 @@ export const user = {
         json: data,
       }
     ),
+
+  listPersonalLibrary: () =>
+    request<{ success: boolean; data: PersonalLibraryDoc[] }>("/api/v1/users/me/personal-library"),
+
+  createPersonalLibraryDoc: (data: { title: string; content: string; doc_type?: string }) =>
+    request<{ success: boolean; data: PersonalLibraryDoc }>("/api/v1/users/me/personal-library", {
+      method: "POST",
+      json: data,
+    }),
+
+  uploadPersonalLibraryDoc: (file: File, title?: string, docType?: string) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    if (title) fd.append("title", title);
+    if (docType) fd.append("doc_type", docType);
+    return request<{ success: boolean; data: PersonalLibraryDoc }>(
+      "/api/v1/users/me/personal-library/upload",
+      {
+        method: "POST",
+        body: fd,
+      }
+    );
+  },
+
+  deletePersonalLibraryDoc: (id: number) =>
+    request<{ success: boolean }>(`/api/v1/users/me/personal-library/${id}`, {
+      method: "DELETE",
+    }),
+
+  listMemories: () =>
+    request<{ success: boolean; data: UserMemoryItem[] }>("/api/v1/users/me/memories"),
+
+  createMemory: (data: { content: string; category?: string; pinned?: boolean }) =>
+    request<{ success: boolean; data: UserMemoryItem }>("/api/v1/users/me/memories", {
+      method: "POST",
+      json: data,
+    }),
+
+  updateMemory: (id: number, data: { content?: string; pinned?: boolean; category?: string }) =>
+    request<{ success: boolean; data: UserMemoryItem }>(`/api/v1/users/me/memories/${id}`, {
+      method: "PATCH",
+      json: data,
+    }),
+
+  deleteMemory: (id: number) =>
+    request<{ success: boolean }>(`/api/v1/users/me/memories/${id}`, {
+      method: "DELETE",
+    }),
 };
 
 /* ------------------------------------------------------------------ */
