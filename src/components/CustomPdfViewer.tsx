@@ -13,14 +13,6 @@ export default function CustomPdfViewer({ url, title = "Document" }: CustomPdfVi
         <div className="flex items-center gap-2 flex-none">
           <a
             href={url}
-            target="_blank"
-            rel="noreferrer"
-            className="px-3 py-1 rounded-lg border border-sutra-line bg-white text-[12.5px] font-semibold text-sutra-ink hover:bg-sutra-bg no-underline"
-          >
-            Open
-          </a>
-          <a
-            href={url}
             download={title}
             target="_blank"
             rel="noreferrer"
