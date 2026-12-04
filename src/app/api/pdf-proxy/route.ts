@@ -1,31 +1,44 @@
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(req: NextRequest) {
-  const url = req.nextUrl.searchParams.get("url");
-  if (!url || !/^https?:\/\//i.test(url)) {
-    return NextResponse.json({ error: "Invalid URL" }, { status: 400 });
+  const rawUrl = req.nextUrl.searchParams.get("url");
+  if (!rawUrl) {
+    return NextResponse.json({ error: "Missing url parameter" }, { status: 400 });
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return NextResponse.json({ error: "Invalid url parameter" }, { status: 400 });
+  }
+
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return NextResponse.json({ error: "Unsupported protocol" }, { status: 400 });
   }
 
   try {
-    const upstream = await fetch(url);
+    const upstream = await fetch(parsed.toString(), {
+      cache: "no-store",
+    });
+
     if (!upstream.ok) {
       return NextResponse.json(
-        { error: `Upstream error: ${upstream.status}` },
+        { error: `Upstream returned ${upstream.status}` },
         { status: upstream.status }
       );
     }
-    const buf = await upstream.arrayBuffer();
-    return new NextResponse(buf, {
+
+    const buffer = await upstream.arrayBuffer();
+    return new NextResponse(buffer, {
       status: 200,
       headers: {
-        "Content-Type": upstream.headers.get("content-type") || "application/pdf",
+        "Content-Type": "application/pdf",
+        "Content-Disposition": "inline",
         "Cache-Control": "private, max-age=300",
       },
     });
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to fetch PDF" },
-      { status: 502 }
-    );
+  } catch {
+    return NextResponse.json({ error: "Failed to fetch PDF" }, { status: 502 });
   }
 }

@@ -68,6 +68,11 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // Do not advertise the framework version (bug #1595).
   poweredByHeader: false,
+  turbopack: {
+    resolveAlias: {
+      canvas: "./src/lib/empty-module.ts",
+    },
+  },
   allowedDevOrigins: [
     "localhost",
     "127.0.0.1",
