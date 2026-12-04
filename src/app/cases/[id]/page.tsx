@@ -317,6 +317,72 @@ export default function CaseDetailPage() {
   /* ─── Case Assistant chat ─── */
   const [chatOpen, setChatOpen] = useState(false);
   const [chatInput, setChatInput] = useState("");
+  const [cardContextMenu, setCardContextMenu] = useState<{ x: number; y: number; label: string; tab: Tab } | null>(null);
+  const [selectionPopover, setSelectionPopover] = useState<{ x: number; y: number; text: string } | null>(null);
+  const [quickAsk, setQuickAsk] = useState<{
+    x: number;
+    y: number;
+    title: string;
+    contextPrefix: string;
+    query: string;
+    answer: string;
+    loading: boolean;
+  } | null>(null);
+
+  const runQuickAsk = async () => {
+    if (!quickAsk || !quickAsk.query.trim() || quickAsk.loading) return;
+    const prompt = `${quickAsk.contextPrefix}\n\nQuestion: ${quickAsk.query.trim()}`;
+    setQuickAsk((prev) => (prev ? { ...prev, loading: true, answer: "" } : null));
+    try {
+      const res = await judicialCases.chat(caseId, prompt);
+      const ans = res?.data?.answer || "No response received.";
+      setQuickAsk((prev) => (prev ? { ...prev, loading: false, answer: ans } : null));
+    } catch (err: unknown) {
+      setQuickAsk((prev) =>
+        prev
+          ? {
+              ...prev,
+              loading: false,
+              answer: err instanceof Error ? err.message : "Failed to get answer.",
+            }
+          : null
+      );
+    }
+  };
+
+  useEffect(() => {
+    const closeMenu = () => setCardContextMenu(null);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setCardContextMenu(null);
+        setSelectionPopover(null);
+      }
+    };
+    const onMouseUp = () => {
+      const sel = window.getSelection();
+      const text = sel?.toString().trim() ?? "";
+      if (text.length >= 3 && sel && sel.rangeCount > 0) {
+        const rect = sel.getRangeAt(0).getBoundingClientRect();
+        if (rect.width > 0 || rect.height > 0) {
+          setSelectionPopover({
+            x: Math.min(window.innerWidth - 180, Math.max(12, rect.left + rect.width / 2 - 75)),
+            y: Math.max(12, rect.top - 44),
+            text: text.slice(0, 600),
+          });
+          return;
+        }
+      }
+      setSelectionPopover(null);
+    };
+    window.addEventListener("click", closeMenu);
+    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mouseup", onMouseUp);
+    return () => {
+      window.removeEventListener("click", closeMenu);
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mouseup", onMouseUp);
+    };
+  }, []);
   // `retry` holds the question a failed reply belongs to, so the bubble can
   // offer a Retry that re-asks it (bug #1662).
   const [chatMessages, setChatMessages] = useState<{ role: string; content: string; failed?: boolean; retry?: string }[]>([]);
@@ -1693,6 +1759,10 @@ export default function CaseDetailPage() {
                       }}
                       onDragEnd={() => setDraggedTab(null)}
                       onClick={() => goToTab(q.tab)}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        setCardContextMenu({ x: e.clientX, y: e.clientY, label: q.label, tab: q.tab });
+                      }}
                       aria-current={activeTab === q.tab ? "true" : undefined}
                       className={`relative flex flex-col items-center text-center p-3 rounded-xl border-[1.5px] transition-all cursor-grab active:cursor-grabbing gap-1.5 ${
                         draggedTab === q.tab ? "opacity-50 scale-[0.98]" : ""
@@ -2132,6 +2202,117 @@ export default function CaseDetailPage() {
 
       {/* ═══ Case Assistant FAB — hidden while the panel is open, which carries
           its own close button; showing a second X here made two. ═══ */}
+      {cardContextMenu && (
+        <div
+          style={{ top: cardContextMenu.y, left: cardContextMenu.x }}
+          onClick={(e) => e.stopPropagation()}
+          className="fixed z-50 min-w-[200px] rounded-xl border border-sutra-line bg-white shadow-lg py-1.5 text-[13px]"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              const { x, y, label } = cardContextMenu;
+              setCardContextMenu(null);
+              setQuickAsk({
+                x: Math.min(window.innerWidth - 340, Math.max(12, x)),
+                y: Math.min(window.innerHeight - 260, Math.max(12, y)),
+                title: `Quick Ask — ${label}`,
+                contextPrefix: `Regarding the "${label}" section of this case:`,
+                query: `Summarize ${label} in this case`,
+                answer: "",
+                loading: false,
+              });
+            }}
+            className="w-full text-left px-3.5 py-2 hover:bg-tint text-sutra-ink font-medium flex items-center gap-2"
+          >
+            <span>Quick Ask about {cardContextMenu.label}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const tab = cardContextMenu.tab;
+              setCardContextMenu(null);
+              goToTab(tab);
+            }}
+            className="w-full text-left px-3.5 py-2 hover:bg-tint text-sutra-ink-2"
+          >
+            Open {cardContextMenu.label}
+          </button>
+        </div>
+      )}
+
+      {selectionPopover && (
+        <button
+          type="button"
+          style={{ top: selectionPopover.y, left: selectionPopover.x }}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            const { x, y, text } = selectionPopover;
+            setSelectionPopover(null);
+            setQuickAsk({
+              x: Math.min(window.innerWidth - 340, Math.max(12, x)),
+              y: Math.min(window.innerHeight - 260, Math.max(12, y + 36)),
+              title: "Quick Ask — Selection",
+              contextPrefix: `Regarding this excerpt from the case: "${text}"`,
+              query: "",
+              answer: "",
+              loading: false,
+            });
+          }}
+          className="fixed z-50 px-3 py-1.5 rounded-full bg-navy text-white text-[12px] font-semibold shadow-lg hover:bg-navy-dark transition-colors"
+        >
+          Quick Ask
+        </button>
+      )}
+
+      {quickAsk && (
+        <div
+          style={{ top: quickAsk.y, left: quickAsk.x }}
+          onClick={(e) => e.stopPropagation()}
+          className="fixed z-50 w-[320px] max-w-[92vw] rounded-2xl border border-sutra-line bg-white shadow-xl p-3.5 text-[13px]"
+        >
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="font-semibold text-sutra-ink truncate">{quickAsk.title}</span>
+            <button
+              type="button"
+              onClick={() => setQuickAsk(null)}
+              className="w-6 h-6 rounded-md grid place-items-center text-sutra-ink-3 hover:bg-tint"
+              aria-label="Close Quick Ask"
+            >
+              ×
+            </button>
+          </div>
+          <div className="flex gap-1.5">
+            <input
+              type="text"
+              autoFocus
+              value={quickAsk.query}
+              onChange={(e) =>
+                setQuickAsk((prev) => (prev ? { ...prev, query: e.target.value } : null))
+              }
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void runQuickAsk();
+              }}
+              placeholder="Ask a quick question..."
+              className="flex-1 min-w-0 border border-sutra-line rounded-lg px-2.5 py-1.5 text-[12.5px] outline-none focus:border-navy"
+            />
+            <button
+              type="button"
+              disabled={quickAsk.loading || !quickAsk.query.trim()}
+              onClick={() => void runQuickAsk()}
+              className="px-3 py-1.5 rounded-lg bg-navy text-white text-[12px] font-semibold disabled:opacity-40"
+            >
+              {quickAsk.loading ? "..." : "Ask"}
+            </button>
+          </div>
+          {quickAsk.answer && (
+            <div className="mt-2.5 max-h-48 overflow-y-auto rounded-lg bg-sutra-bg p-2.5 text-[12.5px] text-sutra-ink whitespace-pre-wrap leading-relaxed">
+              {quickAsk.answer}
+            </div>
+          )}
+        </div>
+      )}
+
       {!chatOpen && (
         <button onClick={() => setChatOpen(true)}
           aria-label="Sutra Assistant"
