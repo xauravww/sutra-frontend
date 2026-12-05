@@ -1,12 +1,13 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import TopBar from "@/components/TopBar";
 import AppSidebar from "@/components/AppSidebar";
-import { aiChat, isAbortError, type ChatMessage } from "@/lib/api";
+import { aiChat, isAbortError, user as userApi, type ChatMessage } from "@/lib/api";
 import { useNotify } from "@/components/ui/Notify";
 
 type StreamPhase = "idle" | "waiting" | "streaming" | "error";
@@ -43,6 +44,25 @@ function NewChatContent() {
     initialSession ? Number(initialSession) : null
   );
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [caseMemoryScope, setCaseMemoryScope] = useState<{ enabled: boolean; count: number } | null>(null);
+
+  useEffect(() => {
+    userApi
+      .getCaseMemoryPreference()
+      .then((res) => {
+        const pref = res.data?.preference;
+        if (pref?.enabled) {
+          const count =
+            (pref.case_types?.length ?? 0) +
+            (pref.court_types?.length ?? 0) +
+            (pref.courts?.length ?? 0);
+          setCaseMemoryScope({ enabled: true, count });
+        }
+      })
+      .catch(() => {
+        // Non-critical indicator
+      });
+  }, []);
   const [chatInput, setChatInput] = useState("");
   const [attachedPdf, setAttachedPdf] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -384,6 +404,19 @@ function NewChatContent() {
         />
         <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 flex flex-col overflow-y-auto">
           <div className="flex-1 flex flex-col max-w-[820px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 min-h-0">
+            {caseMemoryScope?.enabled && (
+              <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-navy/20 bg-tint/60 px-3 py-2 text-[12px] text-navy">
+                <span>
+                  <strong className="font-semibold">Case Memory Scoping Active</strong>
+                  {caseMemoryScope.count > 0
+                    ? ` · Responses are scoped to ${caseMemoryScope.count} Library selection${caseMemoryScope.count === 1 ? "" : "s"}.`
+                    : " · Responses are scoped to your Library preferences."}
+                </span>
+                <Link href="/settings" className="shrink-0 font-semibold underline hover:text-navy-dark">
+                  Manage
+                </Link>
+              </div>
+            )}
             {activeSessionId !== null || messages.length > 0 ? (
               <div className="flex-1 flex flex-col min-h-0">
                 {activeSessionId !== null && messages.length > 0 && (

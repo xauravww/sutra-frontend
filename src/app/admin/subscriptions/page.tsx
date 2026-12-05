@@ -346,7 +346,62 @@ export default function AdminSubscriptionsPage() {
       ) : subs.length === 0 ? (
         <EmptyState title="No subscriptions found" description="Try adjusting your filters" />
       ) : (
-        <div className="bg-white border border-sutra-line rounded-xl overflow-x-auto">
+        <>
+          {/* Mobile card view */}
+          <div className="md:hidden space-y-3">
+            {subs.map((s) => (
+              <div key={s.id} className="bg-white border border-sutra-line rounded-xl p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <Link href={`/admin/subscriptions/${s.id}`} className="text-[13px] font-bold text-navy no-underline hover:underline">
+                      #{s.id}
+                    </Link>
+                    <p className="text-[13.5px] font-semibold text-sutra-ink truncate">{s.user?.email ?? "—"}</p>
+                    {s.user?.first_name && (
+                      <p className="text-[11.5px] text-sutra-ink-3 truncate">{s.user.first_name} {s.user.last_name}</p>
+                    )}
+                  </div>
+                  <StatusBadge status={s.status} />
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-[12px] pt-2 border-t border-sutra-line-2">
+                  <div>
+                    <span className="text-sutra-ink-3 block">Plan</span>
+                    <span className="text-sutra-ink-2 font-medium">{s.plan?.name ?? "—"}</span>
+                  </div>
+                  <div>
+                    <span className="text-sutra-ink-3 block">Period</span>
+                    <span className="text-sutra-ink-2">
+                      {s.start_date ? new Date(s.start_date).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "—"}
+                      {" → "}
+                      {s.end_date ? new Date(s.end_date).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "—"}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-sutra-line-2">
+                  <button
+                    onClick={() => handleResend(s)}
+                    className="h-8 px-2.5 rounded-lg border border-sutra-line bg-white text-[12px] font-semibold text-sutra-ink-2 hover:bg-tint transition-colors"
+                  >
+                    Remind
+                  </button>
+                  <button
+                    onClick={() => openEdit(s)}
+                    className="h-8 px-2.5 rounded-lg border border-sutra-line bg-white text-[12px] font-semibold text-sutra-ink-2 hover:bg-tint transition-colors"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => handleDelete(s)}
+                    className="h-8 px-2.5 rounded-lg border border-sutra-line bg-white text-[12px] font-semibold text-sutra-ink-2 hover:bg-red-50 hover:text-red-700 hover:border-red-300 transition-colors"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block bg-white border border-sutra-line rounded-xl overflow-x-auto">
           <table className="w-full min-w-[820px]">
             <thead className="border-b border-sutra-line-2 bg-sutra-bg/50">
               <tr>
@@ -405,6 +460,7 @@ export default function AdminSubscriptionsPage() {
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />

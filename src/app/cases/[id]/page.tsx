@@ -358,7 +358,8 @@ export default function CaseDetailPage() {
         setSelectionPopover(null);
       }
     };
-    const onMouseUp = () => {
+    let selTimer: ReturnType<typeof setTimeout> | null = null;
+    const onSelectionEnd = () => {
       const sel = window.getSelection();
       const text = sel?.toString().trim() ?? "";
       if (text.length >= 3 && sel && sel.rangeCount > 0) {
@@ -374,13 +375,24 @@ export default function CaseDetailPage() {
       }
       setSelectionPopover(null);
     };
+    const onSelectionChange = () => {
+      if (selTimer) clearTimeout(selTimer);
+      selTimer = setTimeout(onSelectionEnd, 180);
+    };
     window.addEventListener("click", closeMenu);
+    window.addEventListener("scroll", closeMenu, true);
     window.addEventListener("keydown", onKeyDown);
-    document.addEventListener("mouseup", onMouseUp);
+    document.addEventListener("mouseup", onSelectionEnd);
+    document.addEventListener("touchend", onSelectionChange);
+    document.addEventListener("selectionchange", onSelectionChange);
     return () => {
+      if (selTimer) clearTimeout(selTimer);
       window.removeEventListener("click", closeMenu);
+      window.removeEventListener("scroll", closeMenu, true);
       window.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("mouseup", onMouseUp);
+      document.removeEventListener("mouseup", onSelectionEnd);
+      document.removeEventListener("touchend", onSelectionChange);
+      document.removeEventListener("selectionchange", onSelectionChange);
     };
   }, []);
   // `retry` holds the question a failed reply belongs to, so the bubble can
@@ -2267,9 +2279,12 @@ export default function CaseDetailPage() {
 
       {quickAsk && (
         <div
-          style={{ top: quickAsk.y, left: quickAsk.x }}
+          style={{
+            top: Math.max(12, Math.min(quickAsk.y, (typeof window !== "undefined" ? (window.visualViewport?.height ?? window.innerHeight) : 600) - 240)),
+            left: Math.max(12, Math.min(quickAsk.x, (typeof window !== "undefined" ? window.innerWidth : 400) - 332)),
+          }}
           onClick={(e) => e.stopPropagation()}
-          className="fixed z-50 w-[320px] max-w-[92vw] rounded-2xl border border-sutra-line bg-white shadow-xl p-3.5 text-[13px]"
+          className="fixed z-50 w-[320px] max-w-[calc(100vw-24px)] max-h-[80dvh] overflow-y-auto rounded-2xl border border-sutra-line bg-white shadow-xl p-3.5 text-[13px]"
         >
           <div className="flex items-center justify-between gap-2 mb-2">
             <span className="font-semibold text-sutra-ink truncate">{quickAsk.title}</span>

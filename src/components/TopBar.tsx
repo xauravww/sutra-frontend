@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import Logo from "@/components/Logo";
 import ImpersonationBanner from "@/components/ImpersonationBanner";
@@ -15,6 +15,7 @@ interface TopBarProps {
 export default function TopBar({ onMobileSidebarToggle }: TopBarProps = {}) {
   const { user, logout } = useAuth();
   const pathname = usePathname();
+  const router = useRouter();
   // The Mediation link is redundant while already inside the mediation area.
   const onMediationPage = pathname === "/mediation" || (!!pathname && /^\/mediation\/\d+/.test(pathname));
 
@@ -110,7 +111,7 @@ export default function TopBar({ onMobileSidebarToggle }: TopBarProps = {}) {
     if (n.action_url) {
       // Internal paths navigate with the SPA shell; external links open in a tab.
       const url = n.action_url;
-      if (url.startsWith("/")) window.location.href = url;
+      if (url.startsWith("/")) router.push(url);
       else window.open(url, "_blank", "noopener,noreferrer");
     }
   };

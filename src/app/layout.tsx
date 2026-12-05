@@ -50,7 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           href="/donate"
           title="Donate Us"
           aria-label="Donate Us"
-          className="fixed bottom-20 right-5 z-40 group"
+          className="fixed bottom-[96px] right-4 sm:bottom-24 sm:right-6 z-40 group"
         >
           <span className="absolute -inset-0.5 rounded-full bg-navy/15 animate-pulse" />
           <span className="relative w-11 h-11 rounded-full bg-white border border-sutra-line shadow-md grid place-items-center text-navy group-hover:border-navy group-hover:bg-tint transition-colors">

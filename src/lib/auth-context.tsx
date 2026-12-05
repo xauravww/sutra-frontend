@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { auth, admin, systemSettings } from "./api";
 import { ROLE_HOME } from "@/hooks/useLoginForm";
 
@@ -49,13 +50,12 @@ function readStoredImpersonator(): Impersonator | null {
 }
 
 /** Hard redirect after switching accounts — the shell differs per role. */
-function goToRoleHome(role: string, fallback = "/workspace") {
-  if (typeof window !== "undefined") {
-    window.location.href = ROLE_HOME[role] ?? fallback;
-  }
+function goToRoleHome(role: string, push: (url: string) => void, fallback = "/workspace") {
+  push(ROLE_HOME[role] ?? fallback);
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [impersonator, setImpersonator] = useState<Impersonator | null>(null);
@@ -93,7 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setImpersonator(null);
     // Redirect to login after signout
     if (typeof window !== "undefined") {
-      window.location.href = "/login";
+      router.push("/login");
     }
   }, []);
 
@@ -114,7 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setImpersonator(tokens.impersonated_by);
     }
 
-    goToRoleHome(tokens.user.role, "/workspace");
+    goToRoleHome(tokens.user.role, router.push, "/workspace");
   }, []);
 
   /** Leave an impersonated session and restore the original account. */
@@ -130,7 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(tokens.user);
     setImpersonator(null);
 
-    goToRoleHome(tokens.user.role, "/admin");
+    goToRoleHome(tokens.user.role, router.push, "/admin");
   }, []);
 
   // Idle session timeout — any logged-in user is signed out after

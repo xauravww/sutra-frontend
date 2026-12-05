@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import { admin, type AdminUser } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -53,9 +53,18 @@ export default function AdminUsersPage() {
   const [loadError, setLoadError] = useState("");
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
+  const requestIdRef = useRef(0);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   // Create modal
   const [showCreate, setShowCreate] = useState(false);
@@ -65,26 +74,31 @@ export default function AdminUsersPage() {
   const [creating, setCreating] = useState(false);
 
   const fetchUsers = useCallback(() => {
+    const reqId = ++requestIdRef.current;
     setLoading(true);
     admin
       .listUsers({
         limit: PAGE_SIZE,
         offset: (page - 1) * PAGE_SIZE,
-        search: search || undefined,
+        search: debouncedSearch || undefined,
         role: role || undefined,
         account_status: status || undefined,
       })
       .then((r) => {
+        if (reqId !== requestIdRef.current) return;
         setUsers(r.data.data);
         setTotal(r.data.pagination?.total ?? 0);
         setLoadError("");
       })
       .catch((e) => {
+        if (reqId !== requestIdRef.current) return;
         setUsers([]);
         setLoadError(e instanceof Error ? e.message : "Failed to load users");
       })
-      .finally(() => setLoading(false));
-  }, [page, search, role, status]);
+      .finally(() => {
+        if (reqId === requestIdRef.current) setLoading(false);
+      });
+  }, [page, debouncedSearch, role, status]);
 
   useEffect(() => {
     fetchUsers();
@@ -267,7 +281,86 @@ export default function AdminUsersPage() {
       ) : users.length === 0 ? (
         <EmptyState title="No users found" description="Try adjusting your filters" />
       ) : (
-        <div className="bg-white border border-sutra-line rounded-xl overflow-x-auto">
+        <>
+          {/* Mobile card view */}
+          <div className="md:hidden space-y-3">
+            {users.map((u) => (
+              <div key={u.id} className="bg-white border border-sutra-line rounded-xl p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-9 h-9 rounded-full bg-navy text-white grid place-items-center font-bold text-[13px] flex-none">
+                      {(u.profile?.first_name ?? u.email).charAt(0).toUpperCase()}
+                    </span>
+                    <div className="min-w-0">
+                      <Link href={`/admin/users/${u.id}`} className="no-underline">
+                        <p className="text-[13.5px] font-semibold text-sutra-ink hover:text-navy truncate">
+                          {[u.profile?.first_name, u.profile?.last_name].filter(Boolean).join(" ") || "—"}
+                        </p>
+                        <p className="text-[12px] text-sutra-ink-3 truncate">{u.email}</p>
+                      </Link>
+                    </div>
+                  </div>
+                  <StatusBadge status={u.account_status} />
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-[12px] pt-1 border-t border-sutra-line-2">
+                  <div>
+                    <span className="text-sutra-ink-3 block">Role</span>
+                    {isOwner ? (
+                      <select
+                        value={u.role}
+                        onChange={(e) => changeRole(u, e.target.value)}
+                        disabled={busyId === u.id}
+                        className="mt-0.5 h-8 w-full rounded-lg border border-sutra-line bg-white px-2 text-[12px] text-sutra-ink outline-none focus:border-focus cursor-pointer disabled:opacity-50"
+                      >
+                        {ROLE_OPTIONS.map((r) => (
+                          <option key={r.value} value={r.value}>{r.label}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <RoleBadge role={u.role} />
+                    )}
+                  </div>
+                  <div>
+                    <span className="text-sutra-ink-3 block">Subscription</span>
+                    <span className="text-sutra-ink-2 font-medium">
+                      {u.subscription ? `${u.subscription.plan?.name ?? "Plan"} · ${u.subscription.status}` : "None"}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-sutra-line-2">
+                  <span className="text-[11.5px] text-sutra-ink-3">
+                    Joined {u.created_at ? new Date(u.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—"}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {me && u.id !== me.id && canManage(u.role) && (
+                      <button
+                        onClick={() => impersonate(u)}
+                        disabled={busyId === u.id}
+                        className="h-8 px-2.5 rounded-lg text-[12px] font-semibold border border-amber-dot/50 bg-amber-bg text-amber-ink hover:brightness-95 transition-colors disabled:opacity-50"
+                      >
+                        Impersonate
+                      </button>
+                    )}
+                    {me && u.id !== me.id && canManage(u.role) && (
+                      <button
+                        onClick={() => toggleStatus(u)}
+                        disabled={busyId === u.id}
+                        className={`h-8 px-2.5 rounded-lg text-[12px] font-semibold border transition-colors disabled:opacity-50 ${
+                          u.account_status === "active"
+                            ? "border-sutra-line text-sutra-ink-2 hover:border-red-dot hover:text-red-ink"
+                            : "border-green-dot/50 bg-green-bg text-green-ink"
+                        }`}
+                      >
+                        {u.account_status === "active" ? "Deactivate" : "Activate"}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block bg-white border border-sutra-line rounded-xl overflow-x-auto">
           <table className="w-full min-w-[760px]">
             <thead className="border-b border-sutra-line-2 bg-sutra-bg/50">
               <tr>
@@ -368,6 +461,7 @@ export default function AdminUsersPage() {
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />

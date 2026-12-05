@@ -89,7 +89,7 @@ export default function MediationSessionPage() {
   const [refViewer, setRefViewer] = useState<{ title: string; url: string } | null>(null);
   const chatEnd = useRef<HTMLDivElement>(null);
   type FileStatus = "pending" | "uploading" | "done" | "error";
-  const [files, setFiles] = useState<{ id: string; file: File; party: "A" | "B" | "both"; preview: string | null; status: FileStatus }[]>([]);
+  const [files, setFiles] = useState<{ id: string; file: File; party: "A" | "B" | "both"; preview: string | null; status: FileStatus; error?: string }[]>([]);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pendingCount = files.filter(f => f.status === "pending").length;
@@ -242,7 +242,8 @@ export default function MediationSessionPage() {
         okCount += 1;
       } catch (err) {
         console.error("Upload failed for", f.file.name, err);
-        setFiles(prev => prev.map(p => p.id === f.id ? { ...p, status: "error" as FileStatus } : p));
+        const msg = err instanceof Error ? err.message : "Upload failed. Please retry.";
+        setFiles(prev => prev.map(p => p.id === f.id ? { ...p, status: "error" as FileStatus, error: msg } : p));
         errCount += 1;
       }
     }
@@ -839,7 +840,12 @@ export default function MediationSessionPage() {
                               {f.status === "pending" && <span className="w-2 h-2 rounded-full bg-sutra-line-2" />}
                               {f.status === "uploading" && <svg className="w-4 h-4 animate-spin text-navy" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeDasharray="32" strokeLinecap="round" className="opacity-25" /><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeDasharray="32" strokeDashoffset="24" strokeLinecap="round" /></svg>}
                               {f.status === "done" && <svg className="w-5 h-5 text-green-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>}
-                              {f.status === "error" && <svg className="w-5 h-5 text-red-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="15" y1="9" x2="9" y2="15" /><line x1="9" y1="9" x2="15" y2="15" /></svg>}
+                              {f.status === "error" && (
+                                <span className="inline-flex items-center gap-1 text-[11.5px] font-medium text-red-600" title={f.error || "Upload failed"}>
+                                  <svg className="w-4 h-4 shrink-0 text-red-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="15" y1="9" x2="9" y2="15" /><line x1="9" y1="9" x2="15" y2="15" /></svg>
+                                  <span className="max-w-[160px] truncate">{f.error || "Upload failed"}</span>
+                                </span>
+                              )}
                             </div>
                             <button onClick={() => removeFile(f.id)} className="flex-none w-8 h-8 rounded-lg grid place-items-center text-sutra-ink-3 hover:text-red-600 hover:bg-red-50 transition-colors opacity-0 group-hover:opacity-100"><I.Trash className="w-4 h-4" /></button>
                           </div>

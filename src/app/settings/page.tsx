@@ -28,7 +28,8 @@ export default function SettingsPage() {
   const [newDocContent, setNewDocContent] = useState("");
   const [newDocType, setNewDocType] = useState("note");
   const [docSearch, setDocSearch] = useState("");
-  const [expandedDocId, setExpandedDocId] = useState<number | null>(null);
+  const [expandedDocIds, setExpandedDocIds] = useState<Set<number>>(new Set());
+  const [savedCaseMemorySnapshot, setSavedCaseMemorySnapshot] = useState<string>("");
   const [visibleDocsCount, setVisibleDocsCount] = useState(10);
   const [addingDoc, setAddingDoc] = useState(false);
   const [uploadingDoc, setUploadingDoc] = useState(false);
@@ -80,6 +81,14 @@ export default function SettingsPage() {
         setAvailableCaseTypes(res.data.available.case_types);
         setAvailableCourtTypes(res.data.available.court_types);
         setAvailableCourts(res.data.available.courts);
+        setSavedCaseMemorySnapshot(
+          JSON.stringify({
+            enabled: res.data.preference.enabled,
+            case_types: [...res.data.preference.case_types].sort(),
+            court_types: [...res.data.preference.court_types].sort(),
+            courts: [...res.data.preference.courts].sort(),
+          })
+        );
       }
     } catch {
       setFeedback({ type: "error", msg: "Failed to load case memory preferences" });
@@ -97,6 +106,14 @@ export default function SettingsPage() {
           setSelectedCaseTypes(res.data.preference.case_types);
           setSelectedCourtTypes(res.data.preference.court_types);
           setSelectedCourts(res.data.preference.courts);
+          setSavedCaseMemorySnapshot(
+            JSON.stringify({
+              enabled: res.data.preference.enabled,
+              case_types: [...res.data.preference.case_types].sort(),
+              court_types: [...res.data.preference.court_types].sort(),
+              courts: [...res.data.preference.courts].sort(),
+            })
+          );
           setAvailableCaseTypes(res.data.available.case_types);
           setAvailableCourtTypes(res.data.available.court_types);
           setAvailableCourts(res.data.available.courts);
@@ -133,10 +150,17 @@ export default function SettingsPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingDoc(true);
+    setFeedback(null);
     try {
       const res = await user.uploadPersonalLibraryDoc(file, newDocTitle.trim() || undefined, newDocType);
       if (res.data) setPersonalDocs((prev) => [res.data, ...prev]);
       setNewDocTitle("");
+      setFeedback({ type: "success", msg: `Uploaded "${file.name}" to your personal library.` });
+    } catch (err: unknown) {
+      setFeedback({
+        type: "error",
+        msg: err instanceof Error ? err.message : "Failed to upload document. Check file type or size.",
+      });
     } finally {
       setUploadingDoc(false);
       e.target.value = "";
@@ -172,6 +196,14 @@ export default function SettingsPage() {
         court_types: selectedCourtTypes,
         courts: selectedCourts,
       });
+      setSavedCaseMemorySnapshot(
+        JSON.stringify({
+          enabled: memoryEnabled,
+          case_types: [...selectedCaseTypes].sort(),
+          court_types: [...selectedCourtTypes].sort(),
+          courts: [...selectedCourts].sort(),
+        })
+      );
       setFeedback({ type: "success", msg: "Case memory preferences saved successfully" });
     } catch (err: unknown) {
       setFeedback({
@@ -185,7 +217,7 @@ export default function SettingsPage() {
 
   return (
     <div className="h-screen flex flex-col bg-sutra-bg text-sutra-ink overflow-hidden">
-      <TopBar />
+      <TopBar onMobileSidebarToggle={() => setSidebarOpen((v) => !v)} />
       <div className="flex flex-1 min-h-0">
         <AppSidebar mobileOpen={sidebarOpen} onMobileClose={() => setSidebarOpen(false)} />
         <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -194,7 +226,33 @@ export default function SettingsPage() {
               {activeSection !== "menu" && (
                 <button
                   type="button"
-                  onClick={() => setActiveSection("menu")}
+                  onClick={() => {
+                    const currentSnapshot = JSON.stringify({
+                      enabled: memoryEnabled,
+                      case_types: [...selectedCaseTypes].sort(),
+                      court_types: [...selectedCourtTypes].sort(),
+                      courts: [...selectedCourts].sort(),
+                    });
+                    const hasUnsavedCaseMemory =
+                      activeSection === "case-memory" &&
+                      savedCaseMemorySnapshot !== "" &&
+                      currentSnapshot !== savedCaseMemorySnapshot;
+                    const hasUnsavedPersonal =
+                      activeSection === "personal-library" &&
+                      (newDocTitle.trim() !== "" || newDocContent.trim() !== "");
+                    const hasUnsavedMemory =
+                      activeSection === "my-memory" &&
+                      (newMemoryText.trim() !== "" || editingMemoryId !== null);
+
+                    if (
+                      (hasUnsavedCaseMemory || hasUnsavedPersonal || hasUnsavedMemory) &&
+                      !window.confirm("You have unsaved changes. Discard them and go back?")
+                    ) {
+                      return;
+                    }
+                    setFeedback(null);
+                    setActiveSection("menu");
+                  }}
                   className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-navy hover:underline mb-3"
                 >
                   ← Back to Settings
@@ -479,13 +537,41 @@ export default function SettingsPage() {
               </div>
               {personalDocs.length > 0 && (
                 <div className="space-y-2.5">
-                  <input
-                    type="text"
-                    value={docSearch}
-                    onChange={(e) => setDocSearch(e.target.value)}
-                    placeholder="Search your personal library..."
-                    className="w-full border border-stone-200 rounded-lg px-3 py-2 text-[13px] outline-none focus:border-navy"
-                  />
+                  {feedback && (
+                    <div
+                      className={`text-[13px] font-medium px-3 py-2 rounded-lg border ${
+                        feedback.type === "success"
+                          ? "bg-green-50 border-green-200 text-green-700"
+                          : "bg-red-50 border-red-200 text-red-700"
+                      }`}
+                    >
+                      {feedback.msg}
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={docSearch}
+                      onChange={(e) => setDocSearch(e.target.value)}
+                      placeholder="Search your personal library..."
+                      className="flex-1 border border-stone-200 rounded-lg px-3 py-2 text-[13px] outline-none focus:border-navy"
+                    />
+                    {personalDocs.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (expandedDocIds.size >= personalDocs.length) {
+                            setExpandedDocIds(new Set());
+                          } else {
+                            setExpandedDocIds(new Set(personalDocs.map((d) => d.id)));
+                          }
+                        }}
+                        className="shrink-0 px-3 py-2 rounded-lg border border-stone-200 bg-white text-[12px] font-semibold text-navy hover:bg-stone-50 transition-colors"
+                      >
+                        {expandedDocIds.size >= personalDocs.length ? "Collapse All" : "Expand All"}
+                      </button>
+                    )}
+                  </div>
                   <div className="divide-y divide-stone-100 border border-stone-200 rounded-lg">
                     {personalDocs
                       .filter((d) => {
@@ -494,7 +580,7 @@ export default function SettingsPage() {
                       })
                       .slice(0, visibleDocsCount)
                       .map((doc) => {
-                        const isExpanded = expandedDocId === doc.id;
+                        const isExpanded = expandedDocIds.has(doc.id);
                         return (
                           <div key={doc.id} className="p-3 flex flex-col gap-2">
                             <div className="flex items-start justify-between gap-3">
@@ -512,7 +598,14 @@ export default function SettingsPage() {
                               <div className="flex items-center gap-2.5 shrink-0">
                                 <button
                                   type="button"
-                                  onClick={() => setExpandedDocId(isExpanded ? null : doc.id)}
+                                  onClick={() =>
+                                    setExpandedDocIds((prev) => {
+                                      const next = new Set(prev);
+                                      if (next.has(doc.id)) next.delete(doc.id);
+                                      else next.add(doc.id);
+                                      return next;
+                                    })
+                                  }
                                   className="text-[12px] font-medium text-navy hover:underline"
                                 >
                                   {isExpanded ? "Hide" : "View"}
