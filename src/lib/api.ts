@@ -1378,7 +1378,7 @@ export const admin = {
     const qs = new URLSearchParams();
     if (params.limit !== undefined) qs.set("limit", String(params.limit));
     if (params.offset !== undefined) qs.set("offset", String(params.offset));
-    if (params.search) qs.set("search", params.search);
+    if (params.search) qs.set("q", params.search);
     if (params.role) qs.set("role", params.role);
     if (params.account_status) qs.set("account_status", params.account_status);
     const s = qs.toString();
