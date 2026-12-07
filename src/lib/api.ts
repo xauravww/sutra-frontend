@@ -1175,6 +1175,12 @@ export const user = {
     );
   },
 
+  updatePersonalLibraryDoc: (id: number, data: Partial<Pick<PersonalLibraryDoc, "title" | "content" | "doc_type">>) =>
+    request<{ success: boolean; data: PersonalLibraryDoc }>(`/api/v1/users/me/personal-library/${id}`, {
+      method: "PATCH",
+      json: data,
+    }),
+
   deletePersonalLibraryDoc: (id: number) =>
     request<{ success: boolean }>(`/api/v1/users/me/personal-library/${id}`, {
       method: "DELETE",
