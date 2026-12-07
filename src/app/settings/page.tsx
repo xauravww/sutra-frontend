@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
-import { user, type PersonalLibraryDoc, type UserMemoryItem } from "@/lib/api";
+import { useState, useEffect, useRef } from "react";
+import { user, type UserMemoryItem } from "@/lib/api";
 import Button from "@/components/ui/Button";
 import AppSidebar from "@/components/AppSidebar";
 import TopBar from "@/components/TopBar";
+import PersonalLibrary from "./PersonalLibrary";
 
 const IS_PROD = process.env.NODE_ENV === "production";
 
@@ -21,18 +22,8 @@ export default function SettingsPage() {
   const [availableCourts, setAvailableCourts] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; msg: string } | null>(null);
-
-  // Personal Encrypted Library
-  const [personalDocs, setPersonalDocs] = useState<PersonalLibraryDoc[]>([]);
-  const [newDocTitle, setNewDocTitle] = useState("");
-  const [newDocContent, setNewDocContent] = useState("");
-  const [newDocType, setNewDocType] = useState("note");
-  const [docSearch, setDocSearch] = useState("");
-  const [expandedDocIds, setExpandedDocIds] = useState<Set<number>>(new Set());
   const [savedCaseMemorySnapshot, setSavedCaseMemorySnapshot] = useState<string>("");
-  const [visibleDocsCount, setVisibleDocsCount] = useState(10);
-  const [addingDoc, setAddingDoc] = useState(false);
-  const [uploadingDoc, setUploadingDoc] = useState(false);
+  const libraryMenuRef = useRef<HTMLButtonElement>(null);
 
   // My Memory
   const [memories, setMemories] = useState<UserMemoryItem[]>([]);
@@ -43,20 +34,7 @@ export default function SettingsPage() {
   const [editingMemoryText, setEditingMemoryText] = useState("");
   const [visibleMemoriesCount, setVisibleMemoriesCount] = useState(10);
   const [addingMemory, setAddingMemory] = useState(false);
-  const docsSentinelRef = useRef<HTMLDivElement | null>(null);
   const memoriesSentinelRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const el = docsSentinelRef.current;
-    if (!el) return;
-    const obs = new IntersectionObserver((entries) => {
-      if (entries[0]?.isIntersecting) {
-        setVisibleDocsCount((c) => c + 10);
-      }
-    });
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [activeSection, personalDocs.length, docSearch]);
 
   useEffect(() => {
     const el = memoriesSentinelRef.current;
@@ -69,33 +47,6 @@ export default function SettingsPage() {
     obs.observe(el);
     return () => obs.disconnect();
   }, [activeSection, memories.length, memorySearch]);
-
-  const fetchPreferences = useCallback(async () => {
-    try {
-      const res = await user.getCaseMemoryPreference();
-      if (res.data) {
-        setMemoryEnabled(res.data.preference.enabled);
-        setSelectedCaseTypes(res.data.preference.case_types);
-        setSelectedCourtTypes(res.data.preference.court_types);
-        setSelectedCourts(res.data.preference.courts);
-        setAvailableCaseTypes(res.data.available.case_types);
-        setAvailableCourtTypes(res.data.available.court_types);
-        setAvailableCourts(res.data.available.courts);
-        setSavedCaseMemorySnapshot(
-          JSON.stringify({
-            enabled: res.data.preference.enabled,
-            case_types: [...res.data.preference.case_types].sort(),
-            court_types: [...res.data.preference.court_types].sort(),
-            courts: [...res.data.preference.courts].sort(),
-          })
-        );
-      }
-    } catch {
-      setFeedback({ type: "error", msg: "Failed to load case memory preferences" });
-    } finally {
-      setLoading(false);
-    }
-  }, []);
 
   useEffect(() => {
     user
@@ -125,47 +76,8 @@ export default function SettingsPage() {
       .finally(() => {
         setLoading(false);
       });
-    user.listPersonalLibrary().then((r) => setPersonalDocs(r.data ?? [])).catch(() => {});
     user.listMemories().then((r) => setMemories(r.data ?? [])).catch(() => {});
   }, []);
-
-  const handleAddDoc = async () => {
-    if (!newDocTitle.trim() || !newDocContent.trim()) return;
-    setAddingDoc(true);
-    try {
-      const res = await user.createPersonalLibraryDoc({
-        title: newDocTitle.trim(),
-        content: newDocContent.trim(),
-        doc_type: newDocType,
-      });
-      if (res.data) setPersonalDocs((prev) => [res.data, ...prev]);
-      setNewDocTitle("");
-      setNewDocContent("");
-    } finally {
-      setAddingDoc(false);
-    }
-  };
-
-  const handleUploadDoc = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadingDoc(true);
-    setFeedback(null);
-    try {
-      const res = await user.uploadPersonalLibraryDoc(file, newDocTitle.trim() || undefined, newDocType);
-      if (res.data) setPersonalDocs((prev) => [res.data, ...prev]);
-      setNewDocTitle("");
-      setFeedback({ type: "success", msg: `Uploaded "${file.name}" to your personal library.` });
-    } catch (err: unknown) {
-      setFeedback({
-        type: "error",
-        msg: err instanceof Error ? err.message : "Failed to upload document. Check file type or size.",
-      });
-    } finally {
-      setUploadingDoc(false);
-      e.target.value = "";
-    }
-  };
 
   const handleAddMemory = async () => {
     if (!newMemoryText.trim()) return;
@@ -220,63 +132,66 @@ export default function SettingsPage() {
       <TopBar onMobileSidebarToggle={() => setSidebarOpen((v) => !v)} />
       <div className="flex flex-1 min-h-0">
         <AppSidebar mobileOpen={sidebarOpen} onMobileClose={() => setSidebarOpen(false)} />
-        <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="max-w-3xl mx-auto">
-            <div className="mb-6">
-              {activeSection !== "menu" && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const currentSnapshot = JSON.stringify({
-                      enabled: memoryEnabled,
-                      case_types: [...selectedCaseTypes].sort(),
-                      court_types: [...selectedCourtTypes].sort(),
-                      courts: [...selectedCourts].sort(),
-                    });
-                    const hasUnsavedCaseMemory =
-                      activeSection === "case-memory" &&
-                      savedCaseMemorySnapshot !== "" &&
-                      currentSnapshot !== savedCaseMemorySnapshot;
-                    const hasUnsavedPersonal =
-                      activeSection === "personal-library" &&
-                      (newDocTitle.trim() !== "" || newDocContent.trim() !== "");
-                    const hasUnsavedMemory =
-                      activeSection === "my-memory" &&
-                      (newMemoryText.trim() !== "" || editingMemoryId !== null);
+        <main className="min-w-0 flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className={`mx-auto ${activeSection === "personal-library" ? "max-w-6xl" : "max-w-3xl"}`}>
+            {activeSection === "personal-library" ? (
+              <PersonalLibrary
+                onBack={() => {
+                  setFeedback(null);
+                  setActiveSection("menu");
+                  requestAnimationFrame(() => libraryMenuRef.current?.focus());
+                }}
+              />
+            ) : (
+              <div className="mb-6">
+                {activeSection !== "menu" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const currentSnapshot = JSON.stringify({
+                        enabled: memoryEnabled,
+                        case_types: [...selectedCaseTypes].sort(),
+                        court_types: [...selectedCourtTypes].sort(),
+                        courts: [...selectedCourts].sort(),
+                      });
+                      const hasUnsavedCaseMemory =
+                        activeSection === "case-memory" &&
+                        savedCaseMemorySnapshot !== "" &&
+                        currentSnapshot !== savedCaseMemorySnapshot;
+                      const hasUnsavedMemory =
+                        activeSection === "my-memory" &&
+                        (newMemoryText.trim() !== "" || editingMemoryId !== null);
 
-                    if (
-                      (hasUnsavedCaseMemory || hasUnsavedPersonal || hasUnsavedMemory) &&
-                      !window.confirm("You have unsaved changes. Discard them and go back?")
-                    ) {
-                      return;
-                    }
-                    setFeedback(null);
-                    setActiveSection("menu");
-                  }}
-                  className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-navy hover:underline mb-3"
-                >
-                  ← Back to Settings
-                </button>
-              )}
-              <h1 className="text-[28px] font-bold tracking-tight mb-1">
-                {activeSection === "menu"
-                  ? "Settings"
-                  : activeSection === "case-memory"
-                    ? "Case Memory Preferences"
-                    : activeSection === "personal-library"
-                      ? "Personal Encrypted Library"
+                      if (
+                        (hasUnsavedCaseMemory || hasUnsavedMemory) &&
+                        !window.confirm("You have unsaved changes. Discard them and go back?")
+                      ) {
+                        return;
+                      }
+                      setFeedback(null);
+                      setActiveSection("menu");
+                    }}
+                    className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-navy hover:underline mb-3"
+                  >
+                    ← Back to Settings
+                  </button>
+                )}
+                <h1 className="text-[28px] font-bold tracking-tight mb-1">
+                  {activeSection === "menu"
+                    ? "Settings"
+                    : activeSection === "case-memory"
+                      ? "Case Memory Preferences"
                       : "My Memory"}
-              </h1>
-              <p className="text-[14px] text-sutra-ink-2">
-                {activeSection === "menu"
-                  ? "Manage your case memory preferences, personal encrypted library, and what Sutra remembers."
-                  : activeSection === "case-memory"
-                    ? "Choose case types, court levels, or courts from the Library."
-                    : activeSection === "personal-library"
-                      ? "Build your own encrypted memory base for AI chat."
+                </h1>
+                <p className="text-[14px] text-sutra-ink-2">
+                  {activeSection === "menu"
+                    ? "Manage your case memory preferences, personal encrypted library, and what Sutra remembers."
+                    : activeSection === "case-memory"
+                      ? "Choose case types, court levels, or courts from the Library."
                       : "View, pin, or remove what Sutra remembers about your preferences."}
-              </p>
-            </div>
+                </p>
+              </div>
+            )}
 
             {activeSection === "menu" && (
               <div className="border border-stone-200 rounded-xl bg-white divide-y divide-stone-100 overflow-hidden">
@@ -290,9 +205,9 @@ export default function SettingsPage() {
                   },
                   {
                     id: "personal-library" as const,
-                    title: "Build Own Memory Base (Personal Encrypted Library)",
-                    desc: "Store private notes, precedents, and excerpts encrypted with your personal key.",
-                    badge: IS_PROD ? "Coming Soon" : `${personalDocs.length} items`,
+                    title: "Personal Encrypted Library",
+                    desc: "Save private notes and documents for Sutra to reference in chat.",
+                    badge: IS_PROD ? "Coming Soon" : null,
                     comingSoon: IS_PROD,
                   },
                   {
@@ -305,6 +220,7 @@ export default function SettingsPage() {
                 ].map((row) => (
                   <button
                     key={row.id}
+                    ref={row.id === "personal-library" ? libraryMenuRef : undefined}
                     type="button"
                     disabled={row.comingSoon}
                     onClick={() => {
@@ -321,10 +237,12 @@ export default function SettingsPage() {
                       <p className="text-[13px] text-stone-500 mt-0.5">{row.desc}</p>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
-                      <span className="text-[12px] px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-700 font-medium">
-                        {row.badge}
-                      </span>
-                      <span className="text-stone-400 text-[16px]">→</span>
+                      {row.badge && (
+                        <span className="text-[12px] px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-700 font-medium">
+                          {row.badge}
+                        </span>
+                      )}
+                      <span aria-hidden="true" className="text-stone-400 text-[16px]">→</span>
                     </div>
                   </button>
                 ))}
@@ -482,160 +400,6 @@ export default function SettingsPage() {
                 </div>
               </section>
             ))}
-
-            {/* Personal Encrypted Library */}
-            {activeSection === "personal-library" && (
-            <section className="border border-stone-200 rounded-xl p-6 bg-white">
-              <h2 className="text-[16px] font-semibold text-stone-900">
-                Personal Encrypted Library
-              </h2>
-              <p className="text-[13px] text-stone-500 mt-0.5 mb-4">
-                Store private notes, precedents, or research encrypted with your personal key. Sutra mixes these into your AI chat context automatically.
-              </p>
-              <div className="space-y-2.5 mb-5">
-                <div className="flex flex-col sm:flex-row gap-2.5">
-                  <input
-                    type="text"
-                    value={newDocTitle}
-                    onChange={(e) => setNewDocTitle(e.target.value)}
-                    placeholder="Note or document title..."
-                    className="flex-1 border border-stone-200 rounded-lg px-3 py-2 text-[13px] outline-none focus:border-navy"
-                  />
-                  <select
-                    value={newDocType}
-                    onChange={(e) => setNewDocType(e.target.value)}
-                    className="border border-stone-200 rounded-lg px-3 py-2 text-[13px] bg-white outline-none focus:border-navy"
-                  >
-                    <option value="note">Personal Note</option>
-                    <option value="precedent">Precedent</option>
-                    <option value="template">Draft Template</option>
-                    <option value="research">Research Excerpt</option>
-                  </select>
-                </div>
-                <textarea
-                  rows={3}
-                  value={newDocContent}
-                  onChange={(e) => setNewDocContent(e.target.value)}
-                  placeholder="Private legal notes, excerpts, or arguments..."
-                  className="w-full border border-stone-200 rounded-lg px-3 py-2 text-[13px] outline-none focus:border-navy"
-                />
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 cursor-pointer text-[13px] font-medium text-stone-700">
-                    <input
-                      type="file"
-                      accept=".pdf,.txt,.md"
-                      onChange={handleUploadDoc}
-                      disabled={uploadingDoc}
-                      className="hidden"
-                    />
-                    <span>{uploadingDoc ? "Extracting & Encrypting..." : "Upload PDF / TXT / MD"}</span>
-                  </label>
-                  <Button loading={addingDoc} onClick={handleAddDoc}>
-                    {addingDoc ? "Encrypting..." : "Add Note"}
-                  </Button>
-                </div>
-              </div>
-              {personalDocs.length > 0 && (
-                <div className="space-y-2.5">
-                  {feedback && (
-                    <div
-                      className={`text-[13px] font-medium px-3 py-2 rounded-lg border ${
-                        feedback.type === "success"
-                          ? "bg-green-50 border-green-200 text-green-700"
-                          : "bg-red-50 border-red-200 text-red-700"
-                      }`}
-                    >
-                      {feedback.msg}
-                    </div>
-                  )}
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={docSearch}
-                      onChange={(e) => setDocSearch(e.target.value)}
-                      placeholder="Search your personal library..."
-                      className="flex-1 border border-stone-200 rounded-lg px-3 py-2 text-[13px] outline-none focus:border-navy"
-                    />
-                    {personalDocs.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (expandedDocIds.size >= personalDocs.length) {
-                            setExpandedDocIds(new Set());
-                          } else {
-                            setExpandedDocIds(new Set(personalDocs.map((d) => d.id)));
-                          }
-                        }}
-                        className="shrink-0 px-3 py-2 rounded-lg border border-stone-200 bg-white text-[12px] font-semibold text-navy hover:bg-stone-50 transition-colors"
-                      >
-                        {expandedDocIds.size >= personalDocs.length ? "Collapse All" : "Expand All"}
-                      </button>
-                    )}
-                  </div>
-                  <div className="divide-y divide-stone-100 border border-stone-200 rounded-lg">
-                    {personalDocs
-                      .filter((d) => {
-                        const q = docSearch.trim().toLowerCase();
-                        return !q || d.title.toLowerCase().includes(q) || d.content.toLowerCase().includes(q);
-                      })
-                      .slice(0, visibleDocsCount)
-                      .map((doc) => {
-                        const isExpanded = expandedDocIds.has(doc.id);
-                        return (
-                          <div key={doc.id} className="p-3 flex flex-col gap-2">
-                            <div className="flex items-start justify-between gap-3">
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-2">
-                                  <span className="text-[10.5px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded bg-tint text-navy">
-                                    {doc.doc_type}
-                                  </span>
-                                  <p className="text-[13px] font-semibold text-stone-800 truncate">{doc.title}</p>
-                                </div>
-                                {!isExpanded && (
-                                  <p className="text-[12.5px] text-stone-500 line-clamp-2 mt-1">{doc.content}</p>
-                                )}
-                              </div>
-                              <div className="flex items-center gap-2.5 shrink-0">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setExpandedDocIds((prev) => {
-                                      const next = new Set(prev);
-                                      if (next.has(doc.id)) next.delete(doc.id);
-                                      else next.add(doc.id);
-                                      return next;
-                                    })
-                                  }
-                                  className="text-[12px] font-medium text-navy hover:underline"
-                                >
-                                  {isExpanded ? "Hide" : "View"}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={async () => {
-                                    await user.deletePersonalLibraryDoc(doc.id);
-                                    setPersonalDocs((prev) => prev.filter((d) => d.id !== doc.id));
-                                  }}
-                                  className="text-[12px] text-red-600 hover:underline"
-                                >
-                                  Delete
-                                </button>
-                              </div>
-                            </div>
-                            {isExpanded && (
-                              <div className="rounded-lg bg-stone-50 border border-stone-200 p-3 text-[12.5px] text-stone-700 whitespace-pre-wrap leading-relaxed max-h-72 overflow-y-auto">
-                                {doc.content}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                  </div>
-                  <div ref={docsSentinelRef} className="h-2" />
-                </div>
-              )}
-            </section>
-            )}
 
             {/* My Memory (What Sutra Remembers) */}
             {activeSection === "my-memory" && (

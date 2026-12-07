@@ -72,6 +72,8 @@ function NewChatContent() {
   const [streamFailure, setStreamFailure] = useState<StreamFailure | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [savedMemoryId, setSavedMemoryId] = useState<number | null>(null);
+  const [savingMemoryId, setSavingMemoryId] = useState<number | null>(null);
   const [exportingFormat, setExportingFormat] = useState<"pdf" | "md" | "txt" | null>(null);
 
   // One in-flight stream at a time. Aborting the controller stops the request.
@@ -348,6 +350,27 @@ function NewChatContent() {
     }
   }, [toast]);
 
+  const handleSaveToMemory = useCallback(async (id: number, text: string) => {
+    if (savingMemoryId !== null) return;
+    setSavingMemoryId(id);
+    try {
+      const firstLine = text.split("\n").find((l) => l.trim().length > 0)?.trim() ?? "Saved from chat";
+      const title = firstLine.length > 60 ? `${firstLine.slice(0, 57)}...` : firstLine;
+      await userApi.createPersonalLibraryDoc({
+        title,
+        content: text,
+        doc_type: "note",
+      });
+      setSavedMemoryId(id);
+      toast("Saved to Personal Encrypted Library", "success");
+      setTimeout(() => setSavedMemoryId((curr) => (curr === id ? null : curr)), 2500);
+    } catch {
+      toast("Could not save to memory", "error");
+    } finally {
+      setSavingMemoryId(null);
+    }
+  }, [savingMemoryId, toast]);
+
   const handleRegenerate = useCallback(
     (assistantIndex: number) => {
       const sid = activeSessionId;
@@ -508,6 +531,30 @@ function NewChatContent() {
                                     <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
                                   </svg>
                                   <span>Copy</span>
+                                </>
+                              )}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => void handleSaveToMemory(m.id, m.content)}
+                              disabled={savingMemoryId === m.id}
+                              className="inline-flex items-center gap-1 text-[11.5px] text-sutra-ink-3 hover:text-navy cursor-pointer disabled:opacity-50"
+                              title="Save to Personal Encrypted Library"
+                            >
+                              {savedMemoryId === m.id ? (
+                                <>
+                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 text-emerald-600">
+                                    <polyline points="20 6 9 17 4 12" />
+                                  </svg>
+                                  <span className="text-emerald-600">Saved</span>
+                                </>
+                              ) : (
+                                <>
+                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-3.5 h-3.5">
+                                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                                  </svg>
+                                  <span>{savingMemoryId === m.id ? "Saving..." : "Save to Memory"}</span>
                                 </>
                               )}
                             </button>
