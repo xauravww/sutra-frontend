@@ -3,78 +3,18 @@
 import { useState } from "react";
 import Link from "next/link";
 import Logo from "@/components/Logo";
+import AppShell from "@/components/AppShell";
+import { useAuth } from "@/lib/auth-context";
 
 const RAZORPAY_DONATE_URL = (process.env.NEXT_PUBLIC_RAZORPAY_DONATE_URL ?? "").trim();
 
 export default function DonatePage() {
+  const { user } = useAuth();
   const hasLink = RAZORPAY_DONATE_URL.length > 0;
   const [menuOpen, setMenuOpen] = useState(false);
 
-  return (
-    <div className="min-h-screen flex flex-col bg-sutra-bg text-sutra-ink font-inter">
-      <header className="sticky top-0 z-40 border-b border-sutra-line bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4 sm:px-6">
-          <Link href="/" className="flex items-center" aria-label="Sutra home">
-            <Logo className="h-6 w-auto sm:h-7" />
-          </Link>
-          <div className="hidden sm:flex items-center gap-4 text-[14px]">
-            <Link href="/about" className="text-sutra-ink-2 hover:text-navy transition-colors">
-              About
-            </Link>
-            <Link href="/contact" className="text-sutra-ink-2 hover:text-navy transition-colors">
-              Contact
-            </Link>
-            <Link
-              href="/login"
-              className="inline-flex items-center bg-navy px-3.5 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-navy-dark"
-            >
-              Sign in
-            </Link>
-          </div>
-          <div className="flex sm:hidden items-center gap-2">
-            <Link
-              href="/login"
-              className="inline-flex items-center bg-navy px-3 py-1.5 text-[12.5px] font-medium text-white transition-colors hover:bg-navy-dark"
-            >
-              Sign in
-            </Link>
-            <button
-              type="button"
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-label={menuOpen ? "Close menu" : "Open menu"}
-              aria-expanded={menuOpen}
-              className="w-9 h-9 rounded-lg border border-sutra-line grid place-items-center text-sutra-ink-2 hover:text-navy"
-            >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                {menuOpen ? (
-                  <>
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </>
-                ) : (
-                  <>
-                    <line x1="3" y1="6" x2="21" y2="6" />
-                    <line x1="3" y1="12" x2="21" y2="12" />
-                    <line x1="3" y1="18" x2="21" y2="18" />
-                  </>
-                )}
-              </svg>
-            </button>
-          </div>
-        </div>
-        {menuOpen && (
-          <div className="sm:hidden border-t border-sutra-line bg-white px-4 py-3 flex flex-col gap-2 text-[14px]">
-            <Link href="/about" onClick={() => setMenuOpen(false)} className="py-1.5 text-sutra-ink-2 hover:text-navy">
-              About
-            </Link>
-            <Link href="/contact" onClick={() => setMenuOpen(false)} className="py-1.5 text-sutra-ink-2 hover:text-navy">
-              Contact
-            </Link>
-          </div>
-        )}
-      </header>
-
-      <main className="flex-1 py-12 sm:py-16">
+  const content = (
+    <main className="flex-1 py-12 sm:py-16">
         <div className="mx-auto max-w-4xl px-5 sm:px-6">
           <div className="border border-sutra-line bg-white p-8 sm:p-12 shadow-xs">
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-navy mb-2">
@@ -153,6 +93,83 @@ export default function DonatePage() {
           </div>
         </div>
       </main>
+  );
+
+  if (user) {
+    return (
+      <AppShell>
+        <div className="bg-sutra-bg text-sutra-ink font-inter min-h-full">
+          {content}
+        </div>
+      </AppShell>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col bg-sutra-bg text-sutra-ink font-inter">
+      <header className="sticky top-0 z-40 border-b border-sutra-line bg-white/95 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4 sm:px-6">
+          <Link href="/" className="flex items-center" aria-label="Sutra home">
+            <Logo className="h-6 w-auto sm:h-7" />
+          </Link>
+          <div className="hidden sm:flex items-center gap-4 text-[14px]">
+            <Link href="/about" className="text-sutra-ink-2 hover:text-navy transition-colors">
+              About
+            </Link>
+            <Link href="/contact" className="text-sutra-ink-2 hover:text-navy transition-colors">
+              Contact
+            </Link>
+            <Link
+              href="/login"
+              className="inline-flex items-center bg-navy px-3.5 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-navy-dark"
+            >
+              Sign in
+            </Link>
+          </div>
+          <div className="flex sm:hidden items-center gap-2">
+            <Link
+              href="/login"
+              className="inline-flex items-center bg-navy px-3 py-1.5 text-[12.5px] font-medium text-white transition-colors hover:bg-navy-dark"
+            >
+              Sign in
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+              className="w-9 h-9 rounded-lg border border-sutra-line grid place-items-center text-sutra-ink-2 hover:text-navy"
+            >
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                {menuOpen ? (
+                  <>
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </>
+                ) : (
+                  <>
+                    <line x1="3" y1="6" x2="21" y2="6" />
+                    <line x1="3" y1="12" x2="21" y2="12" />
+                    <line x1="3" y1="18" x2="21" y2="18" />
+                  </>
+                )}
+              </svg>
+            </button>
+          </div>
+        </div>
+        {menuOpen && (
+          <div className="sm:hidden border-t border-sutra-line bg-white px-4 py-3 flex flex-col gap-2 text-[14px]">
+            <Link href="/about" onClick={() => setMenuOpen(false)} className="py-1.5 text-sutra-ink-2 hover:text-navy">
+              About
+            </Link>
+            <Link href="/contact" onClick={() => setMenuOpen(false)} className="py-1.5 text-sutra-ink-2 hover:text-navy">
+              Contact
+            </Link>
+          </div>
+        )}
+      </header>
+
+      {content}
     </div>
   );
 }
