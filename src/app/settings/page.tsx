@@ -207,8 +207,8 @@ export default function SettingsPage() {
                     id: "personal-library" as const,
                     title: "Personal Encrypted Library",
                     desc: "Save private notes and documents for Sutra to reference in chat.",
-                    badge: IS_PROD ? "Coming Soon" : null,
-                    comingSoon: IS_PROD,
+                    badge: null,
+                    comingSoon: false,
                   },
                   {
                     id: "my-memory" as const,
