@@ -2,7 +2,8 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
+import { useAuth } from "@/lib/auth-context";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import TopBar from "@/components/TopBar";
@@ -36,9 +37,17 @@ function localAssistant(content: string): ChatMessage {
 }
 
 function NewChatContent() {
+  const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const { toast } = useNotify();
   const searchParams = useSearchParams();
   const initialSession = searchParams.get("session");
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace("/login");
+    }
+  }, [authLoading, user, router]);
 
   const [activeSessionId, setActiveSessionId] = useState<number | null>(
     initialSession ? Number(initialSession) : null
@@ -412,6 +421,8 @@ function NewChatContent() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const busy = streamPhase === "waiting" || streamPhase === "streaming";
   const showStreamBubble = busy || (streamPhase === "error" && streamingText !== null);
+
+  if (authLoading || !user) return null;
 
   return (
     <div className="h-dvh flex flex-col overflow-hidden">
