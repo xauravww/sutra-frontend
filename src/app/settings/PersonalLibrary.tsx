@@ -38,7 +38,7 @@ type Draft = { title: string; content: string; type: ItemType } & (
 type LibraryState = { status: "loading" | "error" } | { status: "ready"; items: PersonalLibraryDoc[] };
 
 const PAGE_SIZE = 8;
-const MAX_FILE_BYTES = 20 * 1024 * 1024;
+const MAX_FILE_BYTES = 500 * 1024 * 1024;
 const EMPTY_ITEMS: PersonalLibraryDoc[] = [];
 const dateFormat = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" });
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
@@ -410,7 +410,7 @@ export default function PersonalLibrary({ onBack }: { onBack: () => void }) {
                     const file = event.target.files?.[0] ?? null;
                     const error = file && (!/\.(pdf|txt|md)$/i.test(file.name)
                       ? "Choose a PDF, TXT, or Markdown file."
-                      : file.size > MAX_FILE_BYTES ? "Choose a file no larger than 20 MB." : "");
+                      : file.size > MAX_FILE_BYTES ? "Choose a file no larger than 500 MB." : "");
                     if (error) event.target.value = "";
                     setDraft({ ...draft, file: error ? null : file });
                     setDraftError(error || "");
@@ -425,7 +425,7 @@ export default function PersonalLibrary({ onBack }: { onBack: () => void }) {
                   <span className="min-w-0">
                     <span id="library-file-label" className="block font-semibold text-navy">{draft.file ? "Change file" : "Choose a file"}</span>
                     {draft.file && <span className="block wrap-anywhere" dir="auto">{draft.file.name}</span>}
-                    <span id="library-file-formats" className="block text-xs text-sutra-ink-3">PDF, TXT, or Markdown, up to 20 MB</span>
+                    <span id="library-file-formats" className="block text-xs text-sutra-ink-3">PDF, TXT, or Markdown, up to 500 MB</span>
                   </span>
                 </label>
               </div>
