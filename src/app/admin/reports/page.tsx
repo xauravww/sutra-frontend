@@ -59,7 +59,7 @@ function MiniBars({
   );
 }
 
-function formatActivityDetails(raw: unknown): string {
+function formatActivityDetails(raw: unknown, action?: string | null): string {
   if (!raw) return "";
   let obj: Record<string, unknown> | null = null;
   if (typeof raw === "string") {
@@ -68,10 +68,10 @@ function formatActivityDetails(raw: unknown): string {
       try {
         obj = JSON.parse(trimmed) as Record<string, unknown>;
       } catch {
-        return trimmed;
+        return trimmed === action ? "" : trimmed;
       }
     } else {
-      return trimmed;
+      return trimmed === action ? "" : trimmed;
     }
   } else if (typeof raw === "object") {
     obj = raw as Record<string, unknown>;
@@ -80,12 +80,21 @@ function formatActivityDetails(raw: unknown): string {
   if (obj.path) {
     const method = obj.method ? `${String(obj.method).toUpperCase()} ` : "";
     const status = obj.statusCode ? ` (${obj.statusCode})` : "";
-    return `${method}${obj.path}${status}`;
+    const formatted = `${method}${obj.path}${status}`;
+    return formatted === action ? "" : formatted;
   }
   return Object.entries(obj)
     .filter(([, v]) => v !== null && v !== undefined && v !== "")
     .slice(0, 3)
-    .map(([k, v]) => `${k.replace(/_/g, " ")}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`)
+    .map(([k, v]) => {
+      if (typeof v === "object" && v !== null) {
+        const sub = v as Record<string, unknown>;
+        const summary = sub.email || sub.name || sub.role || "";
+        return summary ? `${k.replace(/_/g, " ")}: ${String(summary)}` : null;
+      }
+      return `${k.replace(/_/g, " ")}: ${String(v)}`;
+    })
+    .filter(Boolean)
     .join(" · ");
 }
 
@@ -172,7 +181,7 @@ export default function AdminReportsPage() {
         ) : (
           <div className="divide-y divide-sutra-line-2">
             {audit.map((a) => {
-              const details = formatActivityDetails(a.details);
+              const details = formatActivityDetails(a.details, a.action);
               return (
                 <div key={a.id} className="px-5 py-3 flex items-center justify-between gap-3 flex-wrap">
                   <div className="min-w-0">
