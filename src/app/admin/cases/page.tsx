@@ -492,7 +492,7 @@ export default function AdminCasesPage() {
         <SearchInput
           value={search}
           onChange={(v) => { setSearch(v); setPage(1); }}
-          placeholder={kind === "court" ? "Search title, case no. or filer..." : "Search title, charges or officer..."}
+          placeholder={kind === "court" ? "Search title, case no. or filer..." : "Search title, charges or mediator..."}
           className="flex-1 min-w-[200px]"
         />
         <FilterSelect
@@ -601,7 +601,7 @@ export default function AdminCasesPage() {
             <thead className="border-b border-sutra-line-2 bg-sutra-bg/50">
               <tr>
                 <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Case</th>
-                <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Officer</th>
+                <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Mediator</th>
                 <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Priority</th>
                 <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Status</th>
                 <th className="px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Actions</th>

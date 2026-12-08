@@ -59,6 +59,36 @@ function MiniBars({
   );
 }
 
+function formatActivityDetails(raw: unknown): string {
+  if (!raw) return "";
+  let obj: Record<string, unknown> | null = null;
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (trimmed.startsWith("{")) {
+      try {
+        obj = JSON.parse(trimmed) as Record<string, unknown>;
+      } catch {
+        return trimmed;
+      }
+    } else {
+      return trimmed;
+    }
+  } else if (typeof raw === "object") {
+    obj = raw as Record<string, unknown>;
+  }
+  if (!obj) return "";
+  if (obj.path) {
+    const method = obj.method ? `${String(obj.method).toUpperCase()} ` : "";
+    const status = obj.statusCode ? ` (${obj.statusCode})` : "";
+    return `${method}${obj.path}${status}`;
+  }
+  return Object.entries(obj)
+    .filter(([, v]) => v !== null && v !== undefined && v !== "")
+    .slice(0, 3)
+    .map(([k, v]) => `${k.replace(/_/g, " ")}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`)
+    .join(" · ");
+}
+
 export default function AdminReportsPage() {
   const [stats, setStats] = useState<CompStats | null>(null);
   const [audit, setAudit] = useState<AdminAuditLog[]>([]);
@@ -142,12 +172,7 @@ export default function AdminReportsPage() {
         ) : (
           <div className="divide-y divide-sutra-line-2">
             {audit.map((a) => {
-              const details =
-                typeof a.details === "string"
-                  ? a.details
-                  : a.details && typeof a.details === "object"
-                    ? JSON.stringify(a.details)
-                    : "";
+              const details = formatActivityDetails(a.details);
               return (
                 <div key={a.id} className="px-5 py-3 flex items-center justify-between gap-3 flex-wrap">
                   <div className="min-w-0">
