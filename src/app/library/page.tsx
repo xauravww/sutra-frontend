@@ -73,6 +73,7 @@ export default function LibraryPage() {
 
   const [search, setSearch] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
+  const [loadedSearch, setLoadedSearch] = useState("");
   const [docKind, setDocKind] = useState<"all" | "bare_act" | "book" | "judgment">("all");
   const [bareActCategory, setBareActCategory] = useState("");
   const [kindCounts, setKindCounts] = useState<{ all: number; bare_act: number; book: number; judgment: number } | null>(null);
@@ -146,6 +147,7 @@ export default function LibraryPage() {
     try {
       const res = await library.listDocuments(params);
       setTotal(res.total);
+      setLoadedSearch(appliedSearch);
       setItems((prev) => (opts.append ? [...prev, ...res.items] : res.items));
       setLoadError("");
     } catch (e) {
@@ -310,7 +312,7 @@ export default function LibraryPage() {
           <div>
             <h1 className="text-[22px] sm:text-[26px] font-bold tracking-tight text-sutra-ink leading-tight">Libraries</h1>
             <p className="text-[13px] text-sutra-ink-3 mt-0.5">
-              Case-law corpus documents: search, filter and sort, then open the judgment.
+              Case-law corpus documents: search, filter and sort, then open the document.
             </p>
           </div>
           {quota && (
@@ -485,8 +487,8 @@ export default function LibraryPage() {
           ) : (
             <>
               <p className="text-[12px] text-sutra-ink-3 mb-3">
-                {total} document{total === 1 ? "" : "s"}
-                {appliedSearch ? ` matching “${appliedSearch}”` : ""}
+                {total.toLocaleString("en-IN")} document{total === 1 ? "" : "s"}
+                {loadedSearch ? ` matching “${loadedSearch}”` : ""}
                 {filterCount > 0 ? ` · ${filterCount} filter${filterCount === 1 ? "" : "s"}` : ""}
               </p>
               <div className="divide-y divide-sutra-line-2">
