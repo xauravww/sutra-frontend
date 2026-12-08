@@ -9,6 +9,39 @@ import PersonalLibrary from "./PersonalLibrary";
 
 const IS_PROD = process.env.NODE_ENV === "production";
 
+const UPPERCASE_TOKENS = new Set([
+  "pil",
+  "fir",
+  "nclt",
+  "nclat",
+  "sc",
+  "hc",
+  "adr",
+  "rti",
+  "gst",
+  "ipc",
+  "crpc",
+  "cpc",
+  "bns",
+  "bnss",
+  "bsa",
+]);
+
+function formatEnumLabel(value: string): string {
+  if (!value.includes("_") && (value.includes(" ") || /^[A-Z]/.test(value))) {
+    return value;
+  }
+  return value
+    .split("_")
+    .filter(Boolean)
+    .map((word) => {
+      const lower = word.toLowerCase();
+      if (UPPERCASE_TOKENS.has(lower)) return lower.toUpperCase();
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
+    })
+    .join(" ");
+}
+
 export default function SettingsPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<"menu" | "case-memory" | "personal-library" | "my-memory">("menu");
@@ -315,7 +348,7 @@ export default function SettingsPage() {
                                   : "bg-white text-stone-700 border-stone-200 hover:bg-stone-50"
                               }`}
                             >
-                              {ct}
+                              {formatEnumLabel(ct)}
                             </button>
                           );
                         })}
@@ -342,7 +375,7 @@ export default function SettingsPage() {
                                   : "bg-white text-stone-700 border-stone-200 hover:bg-stone-50"
                               }`}
                             >
-                              {ct}
+                              {formatEnumLabel(ct)}
                             </button>
                           );
                         })}
