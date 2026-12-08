@@ -41,7 +41,7 @@ const FEATURE_LABELS: Record<string, string> = {
   judicial_structure_extract: "Judicial Structure Extract",
   judicial_page_summary: "Judicial Page Summary",
   defence_draft: "Defence Draft",
-  officer_chat: "Officer Chat",
+  officer_chat: "Mediator Chat",
   translation: "Translation",
   legal_draft_translation: "Legal Draft Translation",
   document_classification: "Document Classification",
@@ -499,8 +499,10 @@ export default function AdminAiUsagePage() {
                                 {(row.name || row.email).charAt(0).toUpperCase()}
                               </span>
                               <div className="min-w-0">
-                                <p className="text-[13.5px] font-semibold text-sutra-ink truncate">{row.name}</p>
-                                <p className="text-[12px] text-sutra-ink-3 truncate">{row.email}</p>
+                                <p className="text-[13.5px] font-semibold text-sutra-ink truncate">{row.name || row.email}</p>
+                                {row.name && row.name !== row.email && (
+                                  <p className="text-[12px] text-sutra-ink-3 truncate">{row.email}</p>
+                                )}
                               </div>
                             </div>
                           </Td>

@@ -7,19 +7,22 @@ import { SearchInput, FilterSelect, EmptyState, ErrorState } from "@/components/
 
 const PAGE_SIZE = 50;
 
+const LEGACY_ROLE_LABELS: Record<string, string> = {
+  officer: "Mediator",
+  cvo: "CVO",
+};
+
+const roleLabel = (role: string) =>
+  LEGACY_ROLE_LABELS[role] ?? role.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
 const ROLE_OPTIONS = [
-  "officer",
-  "cvo",
-  "legal_board",
   "admin",
   "owner",
   "corpus_researcher",
   "corpus_curator",
   "legal_practitioner",
   "judiciary",
-].map((r) => ({ value: r, label: r.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) }));
-
-const roleLabel = (role: string) => role.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+].map((r) => ({ value: r, label: roleLabel(r) }));
 
 export default function LibraryQuotasPage() {
   const [rows, setRows] = useState<LibraryQuotaUserRow[]>([]);
@@ -131,7 +134,7 @@ export default function LibraryQuotasPage() {
             value={search}
             onChange={setSearch}
             placeholder="Search name or email..."
-            className="flex-1 min-w-[220px]"
+            className="w-full sm:w-auto sm:flex-1 sm:min-w-[220px]"
           />
           <FilterSelect value={role} onChange={setRole} options={ROLE_OPTIONS} allLabel="All roles" />
         </div>
@@ -145,7 +148,67 @@ export default function LibraryQuotasPage() {
         ) : (
           <>
             <p className="text-[12px] text-sutra-ink-3 mb-3">{total} user{total === 1 ? "" : "s"}</p>
-            <div className="overflow-x-auto">
+            <div className="md:hidden space-y-3">
+              {rows.map((row) => {
+                const name = [row.user.profile?.first_name, row.user.profile?.last_name].filter(Boolean).join(" ");
+                const editing = edits[row.user.id] !== undefined;
+                return (
+                  <div key={row.user.id} className="rounded-xl border border-sutra-line p-3.5 space-y-2.5">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[13.5px] text-sutra-ink truncate">{name || row.user.email}</p>
+                      {name && <p className="text-[11.5px] text-sutra-ink-3 truncate">{row.user.email}</p>}
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 text-[12px]">
+                      <div>
+                        <p className="text-[10.5px] uppercase tracking-wider text-sutra-ink-3 font-semibold">Role</p>
+                        <p className="text-sutra-ink-2 mt-0.5 truncate">{roleLabel(row.user.role)}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10.5px] uppercase tracking-wider text-sutra-ink-3 font-semibold">Used today</p>
+                        <p className="text-sutra-ink-2 mt-0.5">{row.used}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10.5px] uppercase tracking-wider text-sutra-ink-3 font-semibold">Daily limit</p>
+                        <p className="mt-0.5">
+                          {row.limit === null ? (
+                            <span className="text-sutra-ink-3">5 (default)</span>
+                          ) : (
+                            <span className="font-semibold text-navy">{row.limit}</span>
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 pt-1">
+                      <input
+                        type="number"
+                        min={1}
+                        placeholder="Limit"
+                        value={edits[row.user.id] ?? ""}
+                        onChange={(e) => setEdits((p) => ({ ...p, [row.user.id]: e.target.value }))}
+                        className="w-20 h-8 rounded-lg border border-sutra-line px-2 text-[13px] focus:border-navy/50 focus:outline-none"
+                      />
+                      <button
+                        onClick={() => applyLimit(row)}
+                        disabled={busyId === row.user.id || !editing}
+                        className="h-8 px-3 rounded-lg bg-navy text-white text-[12px] font-bold hover:bg-navy-dark disabled:opacity-40"
+                      >
+                        Apply
+                      </button>
+                      {row.limit !== null && (
+                        <button
+                          onClick={() => clearLimit(row)}
+                          disabled={busyId === row.user.id}
+                          className="h-8 px-3 rounded-lg border border-sutra-line text-sutra-ink-2 text-[12px] font-semibold hover:text-navy disabled:opacity-40"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-[13px]">
                 <thead>
                   <tr className="text-[11px] uppercase tracking-wider text-sutra-ink-3 border-b border-sutra-line">
