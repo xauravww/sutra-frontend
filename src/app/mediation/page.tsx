@@ -523,24 +523,24 @@ export default function MediationDirectoryPage() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-sutra-line bg-[#F9FAFC] text-[12px] font-bold text-sutra-ink-3 uppercase tracking-wider">
-                    <th className="py-3 px-4">ID</th>
-                    <th className="py-3 px-4">Session</th>
-                    <th className="py-3 px-4 hidden md:table-cell">Parties</th>
-                    <th className="py-3 px-4 hidden sm:table-cell">Docs</th>
-                    <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4 hidden sm:table-cell">Date</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
+                    <th className="py-3 px-3">ID</th>
+                    <th className="py-3 px-3">Session</th>
+                    <th className="py-3 px-3 hidden md:table-cell">Parties</th>
+                    <th className="py-3 px-3 hidden sm:table-cell">Docs</th>
+                    <th className="py-3 px-3">Status</th>
+                    <th className="py-3 px-3 hidden sm:table-cell">Date</th>
+                    <th className="py-3 px-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-sutra-line/70">
                   {filtered.map((s) => (
                     <tr key={s.id} className="hover:bg-[#F9FAFC] transition-colors">
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="py-3 px-3 whitespace-nowrap">
                         <span className="text-[12px] font-bold text-navy bg-tint border border-tint-2 px-2 py-0.5 rounded-md">
                           MED-{String(s.id).padStart(4, "0")}
                         </span>
                       </td>
-                      <td className="py-3 px-4 max-w-[260px]">
+                      <td className="py-3 px-3 max-w-[200px] xl:max-w-[240px]">
                         <Link
                           href={`/mediation/${s.id}`}
                           className="text-[14px] font-semibold text-sutra-ink hover:text-navy no-underline truncate block"
@@ -549,18 +549,18 @@ export default function MediationDirectoryPage() {
                           {s.title}
                         </Link>
                       </td>
-                      <td className="py-3 px-4 max-w-[240px] hidden md:table-cell">
+                      <td className="py-3 px-3 max-w-[180px] xl:max-w-[220px] hidden md:table-cell">
                         <span className="text-[13px] text-sutra-ink-2 truncate block" title={`${s.party_a_name} vs ${s.party_b_name}`}>
                           {s.party_a_name} vs {s.party_b_name}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-[13px] text-sutra-ink-2 whitespace-nowrap hidden sm:table-cell">
+                      <td className="py-3 px-3 text-[13px] text-sutra-ink-2 whitespace-nowrap hidden sm:table-cell">
                         {s.documents?.length ?? 0}
                       </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="py-3 px-3 whitespace-nowrap">
                         <StatusBadge session={s} />
                       </td>
-                      <td className="py-3 px-4 text-[13px] text-sutra-ink-3 whitespace-nowrap hidden sm:table-cell">
+                      <td className="py-3 px-3 text-[13px] text-sutra-ink-3 whitespace-nowrap hidden sm:table-cell">
                         {new Date(s.created_at).toLocaleDateString("en-IN", {
                           day: "numeric",
                           month: "short",

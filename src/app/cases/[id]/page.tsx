@@ -268,6 +268,18 @@ export default function CaseDetailPage() {
   const [showAnalyzedDocs, setShowAnalyzedDocs] = useState(false);
   const [docsDrawerOpen, setDocsDrawerOpen] = useState(false);
   const [corpusDrawerOpen, setCorpusDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!docsDrawerOpen && !corpusDrawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setDocsDrawerOpen(false);
+        setCorpusDrawerOpen(false);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [docsDrawerOpen, corpusDrawerOpen]);
   const [structuredCases, setStructuredCases] = useState<{ id: number; title: string }[]>([]);
   const [chatTargetCaseId, setChatTargetCaseId] = useState<number | "none">(caseId);
   const [generalChatSessionId, setGeneralChatSessionId] = useState<number | null>(null);
@@ -1154,7 +1166,7 @@ export default function CaseDetailPage() {
               <>
                 <button
                   type="button"
-                  onClick={() => setDocsDrawerOpen(true)}
+                  onClick={() => { setCorpusDrawerOpen(false); setDocsDrawerOpen(true); }}
                   className="inline-flex items-center gap-1.5 h-[42px] px-3.5 border border-sutra-line rounded-xl bg-white text-[13px] font-semibold text-sutra-ink hover:border-navy/40 hover:text-navy transition-colors cursor-pointer"
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-4 h-4 text-navy">
@@ -1165,7 +1177,7 @@ export default function CaseDetailPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setCorpusDrawerOpen(true)}
+                  onClick={() => { setDocsDrawerOpen(false); setCorpusDrawerOpen(true); }}
                   className="inline-flex items-center gap-1.5 h-[42px] px-3.5 border border-sutra-line rounded-xl bg-white text-[13px] font-semibold text-sutra-ink hover:border-emerald-400 hover:text-emerald-700 transition-colors cursor-pointer"
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-4 h-4 text-emerald-700">

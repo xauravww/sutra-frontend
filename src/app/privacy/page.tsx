@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import Logo from "@/components/Logo";
+import { PublicHeader } from "@/components/PublicHeader";
 
 export const metadata: Metadata = {
   title: "Privacy Policy · Sutra",
@@ -10,24 +10,7 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <div className="min-h-screen flex flex-col bg-sutra-bg text-sutra-ink font-inter">
-      <header className="sticky top-0 z-40 border-b border-sutra-line bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4 sm:px-6">
-          <Link href="/" className="flex items-center" aria-label="Sutra home">
-            <Logo className="h-6 w-auto sm:h-7" />
-          </Link>
-          <div className="flex items-center gap-4 text-[14px]">
-            <Link href="/terms" className="text-sutra-ink-2 hover:text-navy transition-colors">
-              Terms of Service
-            </Link>
-            <Link
-              href="/login"
-              className="inline-flex items-center bg-navy px-3.5 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-navy-dark"
-            >
-              Sign in
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PublicHeader />
 
       <main className="flex-1 py-12 sm:py-16">
         <div className="mx-auto max-w-4xl px-5 sm:px-6">
