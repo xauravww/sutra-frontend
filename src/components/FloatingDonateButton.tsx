@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 
 export function FloatingDonateButton() {
+  const pathname = usePathname();
   const { user, loading } = useAuth();
-  if (loading || user) return null;
+  if (loading || user || pathname === "/donate") return null;
 
   return (
     <Link
