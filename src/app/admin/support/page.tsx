@@ -117,7 +117,7 @@ export default function AdminSupportPage() {
       )}
 
       <div className="flex flex-wrap items-center gap-3 mb-6">
-        <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Search subject or email..." className="flex-1 min-w-[200px]" />
+        <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Search subject or email..." className="w-full sm:w-auto sm:flex-1 sm:min-w-[200px]" />
         <FilterSelect value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={STATUS_OPTIONS} allLabel="All statuses" />
         <FilterSelect value={priority} onChange={(v) => { setPriority(v); setPage(1); }} options={PRIORITY_OPTIONS} allLabel="All priorities" />
         <FilterSelect value={category} onChange={(v) => { setCategory(v); setPage(1); }} options={CATEGORY_OPTIONS} allLabel="All categories" />
