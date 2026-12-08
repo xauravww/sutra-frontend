@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
+import { X } from "lucide-react";
 import Link from "next/link";
 import { admin, type AdminSubscription, type AdminPlan, type AdminUser } from "@/lib/api";
 import { useNotify } from "@/components/ui/Notify";
@@ -472,12 +473,25 @@ export default function AdminSubscriptionsPage() {
       <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center p-4">
+        <div
+          className="fixed inset-0 z-50 grid place-items-center p-4"
+          onKeyDown={(e) => { if (e.key === "Escape") closeModal(); }}
+        >
           <div className="absolute inset-0 bg-black/50" onClick={closeModal} />
-          <div className="relative w-full max-w-md bg-white rounded-xl p-5">
-            <h3 className="text-[15px] font-bold text-sutra-ink mb-4">
-              {editing ? `Edit Subscription #${editing.id}` : "New Subscription"}
-            </h3>
+          <div className="relative w-full max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-xl p-5">
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <h3 className="text-[15px] font-bold text-sutra-ink">
+                {editing ? `Edit Subscription #${editing.id}` : "New Subscription"}
+              </h3>
+              <button
+                type="button"
+                onClick={closeModal}
+                aria-label="Close"
+                className="p-1 rounded-lg text-sutra-ink-3 hover:text-sutra-ink hover:bg-sutra-bg transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
             <div className="space-y-4">
               <div>
                 <label className="block text-[13px] font-semibold text-sutra-ink-2 mb-1.5">User *</label>

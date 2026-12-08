@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { X } from "lucide-react";
 import { admin, type AdminCase, type AdminUser, type AdminJudicialCase } from "@/lib/api";
 import { useNotify } from "@/components/ui/Notify";
 import {
@@ -720,10 +721,23 @@ export default function AdminCasesPage() {
       )}
 
       {editFor && (
-        <div className="fixed inset-0 z-50 grid place-items-center p-4">
+        <div
+          className="fixed inset-0 z-50 grid place-items-center p-4"
+          onKeyDown={(e) => { if (e.key === "Escape") setEditFor(null); }}
+        >
           <div className="absolute inset-0 bg-black/50" onClick={() => setEditFor(null)} />
-          <div className="relative w-full max-w-lg bg-white rounded-xl p-5">
-            <h3 className="text-[15px] font-bold text-sutra-ink mb-1">Edit Case</h3>
+          <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white rounded-xl p-5">
+            <div className="flex items-start justify-between gap-3 mb-1">
+              <h3 className="text-[15px] font-bold text-sutra-ink">Edit Case</h3>
+              <button
+                type="button"
+                onClick={() => setEditFor(null)}
+                aria-label="Close"
+                className="p-1 rounded-lg text-sutra-ink-3 hover:text-sutra-ink hover:bg-sutra-bg transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
             <p className="text-[13px] text-sutra-ink-3 mb-4">#{editFor.id} · {editFor.case_title}</p>
             <p className="mb-4 text-[12px] font-medium text-red-700 bg-red-50 border border-red-100 rounded-lg px-3 py-2">
               Want to edit it in detail? Impersonate the admin account in the Users page.
