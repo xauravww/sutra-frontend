@@ -33,6 +33,7 @@ export default function AdminSubscriptionsPage() {
   const [loadError, setLoadError] = useState("");
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [status, setStatus] = useState("");
   const [planId, setPlanId] = useState("");
 
@@ -161,6 +162,11 @@ export default function AdminSubscriptionsPage() {
     setUserSearching(!asId && term.length > 0);
   };
 
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 350);
+    return () => clearTimeout(t);
+  }, [search]);
+
   const fetchSubs = useCallback(() => {
     setLoading(true);
     admin
@@ -168,7 +174,7 @@ export default function AdminSubscriptionsPage() {
         limit: PAGE_SIZE,
         offset: (page - 1) * PAGE_SIZE,
         status: status || undefined,
-        user: search || undefined,
+        user: debouncedSearch || undefined,
         planId: planId ? Number(planId) : undefined,
       })
       .then((r) => {
@@ -181,7 +187,7 @@ export default function AdminSubscriptionsPage() {
         setLoadError(e instanceof Error ? e.message : "Failed to load subscriptions");
       })
       .finally(() => setLoading(false));
-  }, [page, search, status, planId]);
+  }, [page, debouncedSearch, status, planId]);
 
   useEffect(() => {
     fetchSubs();
