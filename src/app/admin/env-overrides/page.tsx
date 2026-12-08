@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/lib/auth-context";
 import { adminEnvOverrides, type AdminEnvKeyInfo } from "@/lib/api";
 import { useNotify } from "@/components/ui/Notify";
 import { PageHeader, ErrorState } from "@/components/admin/ui";
@@ -15,6 +17,8 @@ import { KeyRound, RotateCcw, Save, Eye, EyeOff } from "lucide-react";
  * an input left untouched is simply not included in the save payload.
  */
 export default function AdminEnvOverridesPage() {
+  const router = useRouter();
+  const { user } = useAuth();
   const { toast } = useNotify();
   const [entries, setEntries] = useState<AdminEnvKeyInfo[]>([]);
   const [editableKeys, setEditableKeys] = useState<string[]>([]);
@@ -42,10 +46,18 @@ export default function AdminEnvOverridesPage() {
   }, []);
 
   useEffect(() => {
-    // Promise wrapper keeps the async call out of the effect's sync body so
-    // no setState happens during the render pass.
-    void Promise.resolve().then(() => fetchEntries());
-  }, [fetchEntries]);
+    if (user && user.role !== "owner") {
+      router.replace("/admin");
+      return;
+    }
+    if (user?.role === "owner") {
+      // Promise wrapper keeps the async call out of the effect's sync body so
+      // no setState happens during the render pass.
+      void Promise.resolve().then(() => fetchEntries());
+    }
+  }, [user, router, fetchEntries]);
+
+  if (!user || user.role !== "owner") return null;
 
   // Derived count of drafted (touched) keys drives the sticky save bar.
   const dirtyCount = Object.values(drafts).filter((v) => v !== "").length;
