@@ -197,7 +197,7 @@ export default function ProfilePage() {
                     setPhone(digits ? `${code} ${digits}` : "");
                   }}
                   placeholder="9876543210"
-                  className="flex-1 h-11 rounded-lg border border-sutra-line bg-white px-3.5 text-[15px] text-sutra-ink outline-none focus:border-navy"
+                  className="min-w-0 flex-1 h-11 rounded-lg border border-sutra-line bg-white px-3.5 text-[15px] text-sutra-ink outline-none focus:border-navy"
                 />
               </div>
               {phone.trim() && !/^\d{7,15}$/.test(phone.replace(/^\+\d+\s*/, "")) && (

@@ -100,7 +100,16 @@ export default function SettingsPage() {
           );
           setAvailableCaseTypes(res.data.available.case_types);
           setAvailableCourtTypes(res.data.available.court_types);
-          setAvailableCourts(res.data.available.courts);
+          // Deduplicate court names case-insensitively (e.g. "High Court Of/of Chhattisgarh")
+          const courtMap = new Map<string, string>();
+          for (const c of res.data.available.courts) {
+            const key = c.trim().toLowerCase();
+            const existing = courtMap.get(key);
+            if (!existing || (c.includes(" of ") && !existing.includes(" of "))) {
+              courtMap.set(key, c);
+            }
+          }
+          setAvailableCourts(Array.from(courtMap.values()));
         }
       })
       .catch(() => {

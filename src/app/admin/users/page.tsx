@@ -193,7 +193,7 @@ export default function AdminUsersPage() {
     <div>
       <PageHeader
         title="Users"
-        subtitle={`${total.toLocaleString()} total users`}
+        subtitle={`${total.toLocaleString()} total ${total === 1 ? "user" : "users"}`}
         actions={
           <button
             onClick={() => setShowCreate(true)}

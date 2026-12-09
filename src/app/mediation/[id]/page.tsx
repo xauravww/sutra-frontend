@@ -427,34 +427,23 @@ export default function MediationSessionPage() {
 
         {/* ═══ Sidebar + Content ═══ */}
         <div className="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-4 items-start">
-          {/* ── Sidebar nav (Bug #1686: scroll affordance, snap, and chevrons on mobile) ── */}
-          <div className="relative w-full lg:w-auto">
+          {/* ── Sidebar nav (Bug #1686 / #2169: non-overlapping scroll arrows beside nav on mobile) ── */}
+          <div className="flex items-center gap-1.5 lg:block w-full lg:w-auto">
             {canScrollLeft && (
               <button
                 type="button"
                 onClick={() => scrollNav("left")}
                 aria-label="Scroll tabs left"
-                className="lg:hidden absolute left-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white shadow-md border border-sutra-line grid place-items-center text-navy hover:bg-tint"
+                className="lg:hidden flex-none w-7 h-7 rounded-full bg-white shadow-sm border border-sutra-line grid place-items-center text-navy hover:bg-tint"
               >
                 <I.ChevronL className="w-3.5 h-3.5" />
-              </button>
-            )}
-
-            {canScrollRight && (
-              <button
-                type="button"
-                onClick={() => scrollNav("right")}
-                aria-label="Scroll tabs right"
-                className="lg:hidden absolute right-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white shadow-md border border-sutra-line grid place-items-center text-navy hover:bg-tint"
-              >
-                <I.ChevronR className="w-3.5 h-3.5" />
               </button>
             )}
 
             <nav
               ref={navScrollRef}
               onScroll={checkNavScroll}
-              className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible pb-2 lg:pb-0 scroll-smooth snap-x snap-mandatory px-1 scrollbar-thin"
+              className="flex-1 min-w-0 flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible pb-2 lg:pb-0 scroll-smooth snap-x snap-mandatory px-1 scrollbar-thin"
               style={{ WebkitOverflowScrolling: "touch" }}
             >
               {NAV.map(({ key, label, Icon, desc }) => (
@@ -481,6 +470,16 @@ export default function MediationSessionPage() {
                 </button>
               ))}
             </nav>
+            {canScrollRight && (
+              <button
+                type="button"
+                onClick={() => scrollNav("right")}
+                aria-label="Scroll tabs right"
+                className="lg:hidden flex-none w-7 h-7 rounded-full bg-white shadow-sm border border-sutra-line grid place-items-center text-navy hover:bg-tint"
+              >
+                <I.ChevronR className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
           {/* ── Content ── */}

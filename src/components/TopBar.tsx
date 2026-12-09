@@ -139,9 +139,9 @@ export default function TopBar({ onMobileSidebarToggle }: TopBarProps = {}) {
   return (
     <header className="bg-white border-b border-sutra-line sticky top-0 z-20">
       <ImpersonationBanner />
-      <div className="w-full px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-2 sm:gap-4">
+      <div className="w-full px-2.5 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-1.5 sm:gap-4">
         <Link href={home} className="flex items-center no-underline flex-none min-w-0">
-          <Logo className="h-7 sm:h-9 w-auto max-w-[150px] sm:max-w-none object-contain" />
+          <Logo className="h-7 sm:h-9 w-auto max-w-[116px] sm:max-w-none object-contain" />
         </Link>
 
         <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
@@ -308,7 +308,7 @@ export default function TopBar({ onMobileSidebarToggle }: TopBarProps = {}) {
                 }
               }
             }}
-            className="md:hidden w-[38px] h-[38px] rounded-[10px] border border-sutra-line bg-white grid place-items-center text-sutra-ink-2 hover:text-navy hover:border-navy/40 transition-colors flex-none"
+            className="md:hidden w-8 h-8 sm:w-[38px] sm:h-[38px] rounded-[10px] border border-sutra-line bg-white grid place-items-center text-sutra-ink-2 hover:text-navy hover:border-navy/40 transition-colors flex-none"
             aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={mobileMenuOpen}
           >
@@ -331,7 +331,7 @@ export default function TopBar({ onMobileSidebarToggle }: TopBarProps = {}) {
             <Link
               href="/profile"
               aria-label="Your profile"
-              className="sm:hidden w-[36px] h-[36px] rounded-full bg-navy text-white grid place-items-center font-bold text-[14px] no-underline flex-none avatar-initial"
+              className="sm:hidden w-8 h-8 rounded-full bg-navy text-white grid place-items-center font-bold text-[13px] no-underline flex-none avatar-initial"
               data-initial={user.email.charAt(0).toUpperCase()}
             />
           )}
@@ -341,7 +341,7 @@ export default function TopBar({ onMobileSidebarToggle }: TopBarProps = {}) {
               onClick={logout}
               title="Sign out"
               aria-label="Sign out"
-              className="inline-flex items-center justify-center w-9 h-9 sm:w-auto sm:h-auto text-xs sm:text-sm font-semibold text-sutra-ink-3 hover:text-navy px-0 sm:px-3 py-2 rounded-lg transition-colors flex-none hover:bg-tint sm:hover:bg-transparent"
+              className="inline-flex items-center justify-center w-8 h-8 sm:w-auto sm:h-auto text-xs sm:text-sm font-semibold text-sutra-ink-3 hover:text-navy px-0 sm:px-3 py-2 rounded-lg transition-colors flex-none hover:bg-tint sm:hover:bg-transparent"
             >
               <svg className="w-[18px] h-[18px] sm:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
               <span className="hidden sm:inline">Sign out</span>

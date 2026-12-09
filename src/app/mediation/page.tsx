@@ -519,55 +519,103 @@ export default function MediationDirectoryPage() {
               )}
             </div>
           ) : (
-            <div className="bg-white border border-sutra-line rounded-2xl overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-sutra-line bg-[#F9FAFC] text-[12px] font-bold text-sutra-ink-3 uppercase tracking-wider">
-                    <th className="py-3 px-3">ID</th>
-                    <th className="py-3 px-3">Session</th>
-                    <th className="py-3 px-3 hidden md:table-cell">Parties</th>
-                    <th className="py-3 px-3 hidden sm:table-cell">Docs</th>
-                    <th className="py-3 px-3">Status</th>
-                    <th className="py-3 px-3 hidden sm:table-cell">Date</th>
-                    <th className="py-3 px-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-sutra-line/70">
-                  {filtered.map((s) => (
-                    <tr key={s.id} className="hover:bg-[#F9FAFC] transition-colors">
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        <span className="text-[12px] font-bold text-navy bg-tint border border-tint-2 px-2 py-0.5 rounded-md">
-                          MED-{String(s.id).padStart(4, "0")}
-                        </span>
-                      </td>
-                      <td className="py-3 px-3 max-w-[200px] xl:max-w-[240px]">
+            <>
+              {/* Mobile card layout (<640px) */}
+              <div className="sm:hidden space-y-3">
+                {filtered.map((s) => (
+                  <div key={s.id} className="bg-white border border-sutra-line rounded-2xl p-4 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[12px] font-bold text-navy bg-tint border border-tint-2 px-2 py-0.5 rounded-md">
+                        MED-{String(s.id).padStart(4, "0")}
+                      </span>
+                      <StatusBadge session={s} />
+                    </div>
+                    <div className="min-w-0">
+                      <Link href={`/mediation/${s.id}`} className="text-[14.5px] font-semibold text-sutra-ink hover:text-navy no-underline truncate block">
+                        {s.title}
+                      </Link>
+                      <p className="text-[12.5px] text-sutra-ink-2 truncate mt-0.5">{s.party_a_name} vs {s.party_b_name}</p>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-sutra-line/70">
+                      <span className="text-[12px] text-sutra-ink-3">
+                        {s.documents?.length ?? 0} doc{(s.documents?.length ?? 0) === 1 ? "" : "s"} ·{" "}
+                        {new Date(s.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                      </span>
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          onClick={() => setConfirmDelete({ id: s.id, title: s.title })}
+                          disabled={deletingId === s.id}
+                          type="button"
+                          title="Delete session"
+                          aria-label={`Delete session ${s.title}`}
+                          className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-transparent text-sutra-ink-3 cursor-pointer transition-colors hover:text-red-600 hover:bg-red-50 disabled:opacity-40"
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" className="w-4 h-4">
+                            <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                            <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                          </svg>
+                        </button>
                         <Link
                           href={`/mediation/${s.id}`}
-                          className="text-[14px] font-semibold text-sutra-ink hover:text-navy no-underline truncate block"
-                          title={s.title}
+                          className="inline-flex items-center gap-1 bg-white text-navy border border-navy rounded-lg text-[13px] font-semibold px-3 py-1.5 transition-colors hover:bg-navy hover:text-white no-underline"
                         >
-                          {s.title}
+                          Open
                         </Link>
-                      </td>
-                      <td className="py-3 px-3 max-w-[180px] xl:max-w-[220px] hidden md:table-cell">
-                        <span className="text-[13px] text-sutra-ink-2 truncate block" title={`${s.party_a_name} vs ${s.party_b_name}`}>
-                          {s.party_a_name} vs {s.party_b_name}
-                        </span>
-                      </td>
-                      <td className="py-3 px-3 text-[13px] text-sutra-ink-2 whitespace-nowrap hidden sm:table-cell">
-                        {s.documents?.length ?? 0}
-                      </td>
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        <StatusBadge session={s} />
-                      </td>
-                      <td className="py-3 px-3 text-[13px] text-sutra-ink-3 whitespace-nowrap hidden sm:table-cell">
-                        {new Date(s.created_at).toLocaleDateString("en-IN", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })}
-                      </td>
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden sm:block bg-white border border-sutra-line rounded-2xl overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-sutra-line bg-[#F9FAFC] text-[12px] font-bold text-sutra-ink-3 uppercase tracking-wider">
+                      <th className="py-3 px-2.5 xl:px-3">ID</th>
+                      <th className="py-3 px-2.5 xl:px-3">Session</th>
+                      <th className="py-3 px-2.5 xl:px-3 hidden lg:table-cell">Parties</th>
+                      <th className="py-3 px-2.5 xl:px-3 hidden xl:table-cell">Docs</th>
+                      <th className="py-3 px-2.5 xl:px-3">Status</th>
+                      <th className="py-3 px-2.5 xl:px-3">Date</th>
+                      <th className="py-3 px-2.5 xl:px-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-sutra-line/70">
+                    {filtered.map((s) => (
+                      <tr key={s.id} className="hover:bg-[#F9FAFC] transition-colors">
+                        <td className="py-3 px-2.5 xl:px-3 whitespace-nowrap">
+                          <span className="text-[12px] font-bold text-navy bg-tint border border-tint-2 px-2 py-0.5 rounded-md">
+                            MED-{String(s.id).padStart(4, "0")}
+                          </span>
+                        </td>
+                        <td className="py-3 px-2.5 xl:px-3 max-w-[170px] xl:max-w-[230px]">
+                          <Link
+                            href={`/mediation/${s.id}`}
+                            className="text-[14px] font-semibold text-sutra-ink hover:text-navy no-underline truncate block"
+                            title={s.title}
+                          >
+                            {s.title}
+                          </Link>
+                        </td>
+                        <td className="py-3 px-2.5 xl:px-3 max-w-[160px] xl:max-w-[210px] hidden lg:table-cell">
+                          <span className="text-[13px] text-sutra-ink-2 truncate block" title={`${s.party_a_name} vs ${s.party_b_name}`}>
+                            {s.party_a_name} vs {s.party_b_name}
+                          </span>
+                        </td>
+                        <td className="py-3 px-2.5 xl:px-3 text-[13px] text-sutra-ink-2 whitespace-nowrap hidden xl:table-cell">
+                          {s.documents?.length ?? 0}
+                        </td>
+                        <td className="py-3 px-2.5 xl:px-3 whitespace-nowrap">
+                          <StatusBadge session={s} />
+                        </td>
+                        <td className="py-3 px-2.5 xl:px-3 text-[13px] text-sutra-ink-3 whitespace-nowrap">
+                          {new Date(s.created_at).toLocaleDateString("en-IN", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </td>
+                        <td className="py-3 px-2.5 xl:px-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             onClick={() => setConfirmDelete({ id: s.id, title: s.title })}

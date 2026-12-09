@@ -119,20 +119,24 @@ export default function DonatePage() {
             <Link href="/contact" className="text-sutra-ink-2 hover:text-navy transition-colors">
               Contact
             </Link>
-            <Link
-              href="/login"
-              className="inline-flex items-center bg-navy px-3.5 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-navy-dark"
-            >
-              Sign in
-            </Link>
+            {!loading && (
+              <Link
+                href={user ? "/workspace" : "/login"}
+                className="inline-flex items-center bg-navy px-3.5 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-navy-dark"
+              >
+                {user ? "Workspace" : "Sign in"}
+              </Link>
+            )}
           </div>
           <div className="flex sm:hidden items-center gap-2">
-            <Link
-              href="/login"
-              className="inline-flex items-center bg-navy px-3 py-1.5 text-[12.5px] font-medium text-white transition-colors hover:bg-navy-dark"
-            >
-              Sign in
-            </Link>
+            {!loading && (
+              <Link
+                href={user ? "/workspace" : "/login"}
+                className="inline-flex items-center bg-navy px-3 py-1.5 text-[12.5px] font-medium text-white transition-colors hover:bg-navy-dark"
+              >
+                {user ? "Workspace" : "Sign in"}
+              </Link>
+            )}
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}

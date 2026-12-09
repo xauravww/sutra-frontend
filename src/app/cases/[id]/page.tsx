@@ -1068,7 +1068,7 @@ export default function CaseDetailPage() {
     <div className="min-h-dvh flex flex-col">
       <TopBar />
 
-      <main id="main-content" tabIndex={-1} className="flex-1 max-w-[940px] mx-auto px-4 sm:px-6 py-5 sm:py-8 pb-28 sm:pb-8 w-full">
+      <main id="main-content" tabIndex={-1} className="flex-1 max-w-[940px] mx-auto px-4 sm:px-6 py-5 sm:py-8 pb-28 sm:pb-8 w-full overflow-x-hidden">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-5 sm:mb-6">
           <div className="min-w-0">
@@ -1709,6 +1709,37 @@ export default function CaseDetailPage() {
                             <circle cx="12" cy="12" r="3" />
                           </svg>
                           View
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              const src = await corpusService.getPublishedSource(reference.document_id);
+                              const dlUrl = src.pdf_url ?? src.source_url;
+                              if (!dlUrl) {
+                                toast("No downloadable PDF available for this judgment.", "error");
+                                return;
+                              }
+                              const a = document.createElement("a");
+                              a.href = dlUrl;
+                              a.target = "_blank";
+                              a.rel = "noreferrer";
+                              a.download = `${(reference.citation || reference.title || "judgment").replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`;
+                              document.body.appendChild(a);
+                              a.click();
+                              a.remove();
+                            } catch {
+                              toast("Could not fetch download link for this judgment.", "error");
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 text-[12px] font-semibold text-sutra-ink-2 hover:text-navy hover:underline cursor-pointer"
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="7 10 12 15 17 10" />
+                            <line x1="12" y1="15" x2="12" y2="3" />
+                          </svg>
+                          Download
                         </button>
                         {source && (
                           <a
@@ -2354,16 +2385,16 @@ export default function CaseDetailPage() {
         </div>
       )}
 
-      {!chatOpen && (
+      {!chatOpen && !docsDrawerOpen && !corpusDrawerOpen && (
         <button onClick={() => setChatOpen(true)}
           aria-label="Sutra Assistant"
-          className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-50 w-14 h-14 sm:w-[60px] sm:h-[60px] rounded-full shadow-lg flex items-center justify-center transition-all duration-300 bg-navy text-white hover:bg-navy-dark hover:scale-105 shadow-navy/25">
+          className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-30 w-14 h-14 sm:w-[60px] sm:h-[60px] rounded-full shadow-lg flex items-center justify-center transition-all duration-300 bg-navy text-white hover:bg-navy-dark hover:scale-105 shadow-navy/25">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6 sm:w-[26px] sm:h-[26px]"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z" /></svg>
         </button>
       )}
 
-      {!chatOpen && chatMessages.length > 0 && chatMessages[chatMessages.length - 1].role === "assistant" && (
-        <span className="fixed bottom-[68px] sm:bottom-[76px] right-5 sm:right-6 z-50 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow">1</span>
+      {!chatOpen && !docsDrawerOpen && !corpusDrawerOpen && chatMessages.length > 0 && chatMessages[chatMessages.length - 1].role === "assistant" && (
+        <span className="fixed bottom-[68px] sm:bottom-[76px] right-5 sm:right-6 z-30 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow">1</span>
       )}
 
       {/* ═══ Case Assistant Panel (Bug #1687: responsive modal & mobile backdrop) ═══ */}
