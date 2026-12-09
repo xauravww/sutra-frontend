@@ -94,6 +94,7 @@ export default function MediationSessionPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pendingCount = files.filter(f => f.status === "pending").length;
   const uploadingCount = files.filter(f => f.status === "uploading").length;
+  const errorCount = files.filter(f => f.status === "error").length;
   const [previewFile, setPreviewFile] = useState<{ name: string; url: string; type: string } | null>(null);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -196,6 +197,10 @@ export default function MediationSessionPage() {
     // Client-side mirror of the server's upload caps
     // (tvsbackend/src/config/uploadLimits.config.ts) — the server is authoritative.
     const valid = arr.filter(f => f.type === "application/pdf" || f.type.startsWith("image/"));
+    const unsupported = arr.filter(f => f.type !== "application/pdf" && !f.type.startsWith("image/"));
+    if (unsupported.length > 0) {
+      showToast(`${unsupported.length} unsupported file(s) ignored: only PDF and image files are accepted.`, "error");
+    }
     const oversized = valid.filter(f => f.size > MAX_FILE_SIZE_MB * 1024 * 1024);
     if (oversized.length > 0) {
       showToast(`${oversized.length} file(s) ignored: max file size is ${MAX_FILE_SIZE_MB} MB.`, "error");
@@ -771,7 +776,7 @@ export default function MediationSessionPage() {
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <h3 className="flex items-center gap-2 text-[15px] sm:text-[17px] font-bold"><I.FileText className="w-5 h-5 text-navy" />Documents</h3>
-                        {files.length > 0 && <span className="text-[12px] sm:text-[13px] text-sutra-ink-3">{files.length} file{files.length !== 1 ? "s" : ""}{pendingCount > 0 ? ` · ${pendingCount} pending` : uploadingCount > 0 ? ` · uploading` : ` · all uploaded`}</span>}
+                        {files.length > 0 && <span className="text-[12px] sm:text-[13px] text-sutra-ink-3">{files.length} file{files.length !== 1 ? "s" : ""}{pendingCount > 0 ? ` · ${pendingCount} pending` : uploadingCount > 0 ? ` · uploading` : errorCount > 0 ? ` · ${errorCount} failed` : ` · all uploaded`}</span>}
                       </div>
                       <div className="flex items-center gap-2 flex-none">
                         {pendingCount > 0 && <button onClick={uploadAll} className="inline-flex items-center gap-2 bg-navy text-white border-0 rounded-lg text-[13px] sm:text-[14px] font-semibold px-3.5 sm:px-4 py-2 min-h-[36px] transition-all hover:bg-navy-dark shadow-sm"><I.Upload className="w-4 h-4" />Upload All ({pendingCount})</button>}

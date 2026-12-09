@@ -470,12 +470,19 @@ export default function CaseDetailPage() {
         if (res.data.documents?.length) {
           setDocumentAnalysis((current) => {
             if (res.data.status === "structured" || res.data.status === "failed") {
-              return Object.fromEntries((res.data.documents ?? []).map((doc) => [
-                doc.id,
-                current[doc.id] === "complete" || (doc.page_summaries?.length ?? 0) > 0
-                  ? "complete"
-                  : res.data.status === "structured" ? "complete" : "failed",
-              ]));
+              return Object.fromEntries((res.data.documents ?? []).map((doc) => {
+                const summaries = doc.page_summaries ?? [];
+                const hasSucceeded = summaries.some((p: { status?: string }) => p?.status !== "failed");
+                const allFailed = summaries.length > 0 && !hasSucceeded;
+                return [
+                  doc.id,
+                  allFailed
+                    ? "failed"
+                    : current[doc.id] === "complete" || hasSucceeded
+                    ? "complete"
+                    : res.data.status === "structured" ? "complete" : "failed",
+                ];
+              }));
             }
             if (Object.keys(current).length > 0) return current;
             return Object.fromEntries((res.data.documents ?? []).map((doc, index) => [
@@ -680,7 +687,7 @@ export default function CaseDetailPage() {
       // explicitly from "Run Case Analysis". Just show the fresh list.
       setCaseData(res.data);
       setDocumentAnalysis({});
-      toast(`${files.length} document(s) uploaded. Run "Run Case Analysis" when ready.`, "success");
+      toast(`${files.length} document(s) uploaded. Click "Summarize Pages" when ready.`, "success");
     } catch (err) {
       toast(err instanceof Error ? err.message : "Upload failed", "error");
     } finally {
@@ -773,8 +780,15 @@ export default function CaseDetailPage() {
             ),
           }
         : current);
-      setDocumentAnalysis((current) => ({ ...current, [doc.id]: "complete" }));
-      toast(`${doc.original_filename} analyzed successfully.`, "success");
+      const summaries = Array.isArray(res.data) ? res.data : [];
+      const hasSucceeded = summaries.some((p: { status?: string }) => p?.status !== "failed");
+      if (!hasSucceeded) {
+        setDocumentAnalysis((current) => ({ ...current, [doc.id]: "failed" }));
+        toast(`Could not summarize ${doc.original_filename}. Please try again.`, "error");
+      } else {
+        setDocumentAnalysis((current) => ({ ...current, [doc.id]: "complete" }));
+        toast(`${doc.original_filename} summarized successfully.`, "success");
+      }
     } catch (err) {
       setDocumentAnalysis((current) => ({ ...current, [doc.id]: "failed" }));
       toast(err instanceof Error ? err.message : "Document analysis failed", "error");
@@ -1283,7 +1297,7 @@ export default function CaseDetailPage() {
               {showSampleData && (
                 <div className="mt-3 space-y-2" aria-label="Sample court cases">
                   {sampleLoading && <p className="text-[12px] text-sutra-ink-3">Loading sample documents</p>}
-                  {!sampleLoading && selectedSampleCase && <p className="text-[12px] text-green-700">Sample documents are uploading: run &quot;Run Case Analysis&quot; afterwards.</p>}
+                  {!sampleLoading && selectedSampleCase && <p className="text-[12px] text-green-700">Sample documents are uploading: click &quot;Summarize Pages&quot; afterwards.</p>}
                   {SAMPLE_CASES.map((sample) => (
                     <div
                       key={sample.id}

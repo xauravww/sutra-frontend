@@ -97,6 +97,7 @@ export default function LibraryPage() {
 
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const busyRef = useRef(false);
+  const requestIdRef = useRef(0);
 
   const canAccess = !!user && ALLOWED_ROLES.includes(user.role);
 
@@ -124,7 +125,8 @@ export default function LibraryPage() {
   }, [canAccess]);
 
   const runQuery = useCallback(async (opts: { offset: number; append: boolean }) => {
-    if (busyRef.current) return;
+    if (opts.append && busyRef.current) return;
+    const reqId = ++requestIdRef.current;
     busyRef.current = true;
     const params: Partial<CorpusListParams> = {
       search: appliedSearch || undefined,
@@ -146,17 +148,21 @@ export default function LibraryPage() {
     };
     try {
       const res = await library.listDocuments(params);
+      if (reqId !== requestIdRef.current) return;
       setTotal(res.total);
       setLoadedSearch(appliedSearch);
       setItems((prev) => (opts.append ? [...prev, ...res.items] : res.items));
       setLoadError("");
     } catch (e) {
+      if (reqId !== requestIdRef.current) return;
       setLoadError(e instanceof Error ? e.message : "Failed to load documents");
       if (!opts.append) setItems([]);
     } finally {
-      busyRef.current = false;
-      setInitialLoading(false);
-      setLoadingMore(false);
+      if (reqId === requestIdRef.current) {
+        busyRef.current = false;
+        setInitialLoading(false);
+        setLoadingMore(false);
+      }
     }
     }, [appliedSearch, docKind, bareActCategory, court, courtType, caseType, stateFilter, judge, year, benchType, bench, month, sortBy, sortDir]);
 

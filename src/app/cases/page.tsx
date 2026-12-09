@@ -219,89 +219,147 @@ export default function CasesPage() {
               </p>
             </div>
           ) : (
-            <div className="bg-white border border-sutra-line rounded-2xl overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-sutra-line bg-slate-50/70 text-[11.5px] font-bold uppercase tracking-wider text-sutra-ink-3">
-                    <th className="py-3 px-4">ID</th>
-                    <th className="py-3 px-4">Case</th>
-                    <th className="py-3 px-4 hidden md:table-cell">Document</th>
-                    <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4 hidden sm:table-cell">Date</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-sutra-line-2">
-                  {filtered.map((c) => (
-                    <tr key={c.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <span className="text-[12px] font-bold text-navy tracking-wider bg-tint border border-tint-2 py-1 px-2.5 rounded-md">
-                          JC-{String(c.id).padStart(4, "0")}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 max-w-[260px]">
-                        <Link href={`/cases/${c.id}`} className="font-semibold text-[14px] text-sutra-ink hover:text-navy truncate block no-underline">
-                          {c.title}
+            <>
+              {/* Mobile card layout (<640px) to prevent horizontal clipping */}
+              <div className="sm:hidden space-y-3">
+                {filtered.map((c) => (
+                  <div key={c.id} className="bg-white border border-sutra-line rounded-2xl p-4 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[12px] font-bold text-navy tracking-wider bg-tint border border-tint-2 py-0.5 px-2 rounded-md">
+                        JC-{String(c.id).padStart(4, "0")}
+                      </span>
+                      <StatusBadge status={c.status} hasDocument={Boolean(c.pdf_filename)} documentsAnalyzed={c.documents_analyzed} />
+                    </div>
+                    <div className="min-w-0">
+                      <Link href={`/cases/${c.id}`} className="font-semibold text-[14.5px] text-sutra-ink hover:text-navy block truncate no-underline">
+                        {c.title}
+                      </Link>
+                      {c.case_number && (
+                        <span className="text-[12px] text-sutra-ink-3 block truncate">Case No: {c.case_number}</span>
+                      )}
+                      {c.pdf_filename && (
+                        <p className="text-[12px] text-sutra-ink-2 truncate mt-0.5">
+                          {c.pdf_filename}{c.page_count ? ` · ${c.page_count}p` : ""}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-sutra-line-2">
+                      <span className="text-[12px] text-sutra-ink-3">
+                        {new Date(c.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                      </span>
+                      <div className="inline-flex items-center gap-1.5">
+                        <Link
+                          href={`/cases/${c.id}`}
+                          className="inline-flex items-center gap-1 bg-white text-navy border border-navy/40 rounded-lg text-[12.5px] font-semibold px-3 py-1.5 min-h-[36px] hover:bg-navy hover:text-white transition-colors no-underline"
+                        >
+                          Open
                         </Link>
-                        {c.case_number && (
-                          <span className="text-[12px] text-sutra-ink-3 truncate block">
-                            Case No: {c.case_number}
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 max-w-[240px] hidden md:table-cell">
-                        {c.pdf_filename ? (
-                          <div className="text-[13px] text-sutra-ink-2 truncate">
-                            <span className="font-medium text-sutra-ink">{c.pdf_filename}</span>
-                            {c.page_count ? <span className="text-sutra-ink-3"> · {c.page_count}p</span> : null}
-                          </div>
-                        ) : (
-                          <span className="text-[12.5px] text-sutra-ink-3">—</span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <StatusBadge status={c.status} hasDocument={Boolean(c.pdf_filename)} documentsAnalyzed={c.documents_analyzed} />
-                      </td>
-                      <td className="py-3 px-4 whitespace-nowrap text-[13px] text-sutra-ink-3 hidden sm:table-cell">
-                        {new Date(c.created_at).toLocaleDateString("en-IN", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })}
-                      </td>
-                      <td className="py-3 px-4 whitespace-nowrap text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <Link
-                            href={`/cases/${c.id}`}
-                            className="inline-flex items-center gap-1 bg-white text-navy border border-navy/40 rounded-lg text-[12.5px] font-semibold px-3 py-1.5 hover:bg-navy hover:text-white transition-colors no-underline"
-                          >
-                            Open
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="w-3.5 h-3.5">
-                              <path d="M5 12h14M13 6l6 6-6 6" />
+                        <button
+                          onClick={() => handleDelete(c.id)}
+                          disabled={deletingId === c.id}
+                          title="Delete case"
+                          aria-label="Delete case"
+                          className="w-9 h-9 inline-grid place-items-center border border-sutra-line rounded-lg bg-white text-sutra-ink-3 cursor-pointer hover:border-red-300 hover:text-red-600 hover:bg-red-50 transition-colors disabled:opacity-40"
+                        >
+                          {deletingId === c.id ? (
+                            <Spinner className="w-3.5 h-3.5" />
+                          ) : (
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" className="w-4 h-4">
+                              <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                              <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                             </svg>
-                          </Link>
-                          <button
-                            onClick={() => handleDelete(c.id)}
-                            disabled={deletingId === c.id}
-                            title="Delete case"
-                            className="w-8 h-8 inline-grid place-items-center border border-sutra-line rounded-lg bg-white text-sutra-ink-3 cursor-pointer hover:border-red-300 hover:text-red-600 hover:bg-red-50 transition-colors disabled:opacity-40"
-                          >
-                            {deletingId === c.id ? (
-                              <Spinner className="w-3.5 h-3.5" />
-                            ) : (
-                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" className="w-4 h-4">
-                                <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-                                <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                              </svg>
-                            )}
-                          </button>
-                        </div>
-                      </td>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden sm:block bg-white border border-sutra-line rounded-2xl overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-sutra-line bg-slate-50/70 text-[11.5px] font-bold uppercase tracking-wider text-sutra-ink-3">
+                      <th className="py-3 px-3 xl:px-4">ID</th>
+                      <th className="py-3 px-3 xl:px-4">Case</th>
+                      <th className="py-3 px-3 xl:px-4 hidden lg:table-cell">Document</th>
+                      <th className="py-3 px-3 xl:px-4">Status</th>
+                      <th className="py-3 px-3 xl:px-4">Date</th>
+                      <th className="py-3 px-3 xl:px-4 text-right">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-sutra-line-2">
+                    {filtered.map((c) => (
+                      <tr key={c.id} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="py-3 px-3 xl:px-4 whitespace-nowrap">
+                          <span className="text-[12px] font-bold text-navy tracking-wider bg-tint border border-tint-2 py-1 px-2 rounded-md">
+                            JC-{String(c.id).padStart(4, "0")}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3 xl:px-4 max-w-[200px] xl:max-w-[260px]">
+                          <Link href={`/cases/${c.id}`} className="font-semibold text-[14px] text-sutra-ink hover:text-navy truncate block no-underline">
+                            {c.title}
+                          </Link>
+                          {c.case_number && (
+                            <span className="text-[12px] text-sutra-ink-3 truncate block">
+                              Case No: {c.case_number}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-3 xl:px-4 max-w-[180px] xl:max-w-[220px] hidden lg:table-cell">
+                          {c.pdf_filename ? (
+                            <div className="text-[13px] text-sutra-ink-2 truncate">
+                              <span className="font-medium text-sutra-ink">{c.pdf_filename}</span>
+                              {c.page_count ? <span className="text-sutra-ink-3"> · {c.page_count}p</span> : null}
+                            </div>
+                          ) : (
+                            <span className="text-[12.5px] text-sutra-ink-3">—</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-3 xl:px-4 whitespace-nowrap">
+                          <StatusBadge status={c.status} hasDocument={Boolean(c.pdf_filename)} documentsAnalyzed={c.documents_analyzed} />
+                        </td>
+                        <td className="py-3 px-3 xl:px-4 whitespace-nowrap text-[13px] text-sutra-ink-3">
+                          {new Date(c.created_at).toLocaleDateString("en-IN", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </td>
+                        <td className="py-3 px-3 xl:px-4 whitespace-nowrap text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            <Link
+                              href={`/cases/${c.id}`}
+                              className="inline-flex items-center gap-1 bg-white text-navy border border-navy/40 rounded-lg text-[12.5px] font-semibold px-2.5 py-1.5 hover:bg-navy hover:text-white transition-colors no-underline"
+                            >
+                              Open
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="w-3.5 h-3.5">
+                                <path d="M5 12h14M13 6l6 6-6 6" />
+                              </svg>
+                            </Link>
+                            <button
+                              onClick={() => handleDelete(c.id)}
+                              disabled={deletingId === c.id}
+                              title="Delete case"
+                              className="w-8 h-8 inline-grid place-items-center border border-sutra-line rounded-lg bg-white text-sutra-ink-3 cursor-pointer hover:border-red-300 hover:text-red-600 hover:bg-red-50 transition-colors disabled:opacity-40"
+                            >
+                              {deletingId === c.id ? (
+                                <Spinner className="w-3.5 h-3.5" />
+                              ) : (
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" className="w-4 h-4">
+                                  <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                                  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                </svg>
+                              )}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
         </>}
