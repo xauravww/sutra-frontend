@@ -647,6 +647,7 @@ export default function MediationDirectoryPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
 

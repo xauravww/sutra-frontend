@@ -9,7 +9,7 @@ import { useAuth } from "@/lib/auth-context";
 const RAZORPAY_DONATE_URL = (process.env.NEXT_PUBLIC_RAZORPAY_DONATE_URL ?? "").trim();
 
 export default function DonatePage() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const hasLink = RAZORPAY_DONATE_URL.length > 0;
   const [menuOpen, setMenuOpen] = useState(false);
 

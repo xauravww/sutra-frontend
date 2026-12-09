@@ -7,8 +7,10 @@ import Input from "@/components/ui/Input";
 import CountryCodeSelect from "@/components/ui/CountryCodeSelect";
 import Button, { Spinner } from "@/components/ui/Button";
 import { user, type UserProfile } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
 
 export default function ProfilePage() {
+  const { user: authUser } = useAuth();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -214,23 +216,23 @@ export default function ProfilePage() {
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label={user?.role === "legal_practitioner" ? "Bar Enrollment / ID" : "Employee / Judicial ID"}
+              label={authUser?.role === "legal_practitioner" ? "Bar Enrollment / ID" : "Employee / Judicial ID"}
               value={employeeId}
               onChange={(e) => setEmployeeId(e.target.value)}
-              placeholder={user?.role === "legal_practitioner" ? "e.g. BCI/1234/2020" : "e.g. JUD-12345"}
+              placeholder={authUser?.role === "legal_practitioner" ? "e.g. BCI/1234/2020" : "e.g. JUD-12345"}
             />
             <Input
-              label={user?.role === "legal_practitioner" ? "Practice Area / Bar" : "Cadre / Service"}
+              label={authUser?.role === "legal_practitioner" ? "Practice Area / Bar" : "Cadre / Service"}
               value={cadreService}
               onChange={(e) => setCadreService(e.target.value)}
-              placeholder={user?.role === "legal_practitioner" ? "e.g. Civil & Commercial, High Court" : "e.g. State Judicial Service"}
+              placeholder={authUser?.role === "legal_practitioner" ? "e.g. Civil & Commercial, High Court" : "e.g. State Judicial Service"}
             />
             <div className="col-span-1 sm:col-span-2">
               <Input
-                label={user?.role === "legal_practitioner" ? "Designation / Role" : "Designation / Rank"}
+                label={authUser?.role === "legal_practitioner" ? "Designation / Role" : "Designation / Rank"}
                 value={designation}
                 onChange={(e) => setDesignation(e.target.value)}
-                placeholder={user?.role === "legal_practitioner" ? "e.g. Advocate / Senior Counsel" : "e.g. District Judge"}
+                placeholder={authUser?.role === "legal_practitioner" ? "e.g. Advocate / Senior Counsel" : "e.g. District Judge"}
               />
             </div>
           </div>
