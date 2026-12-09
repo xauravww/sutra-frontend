@@ -64,6 +64,13 @@ export default function AdminActivityLogsPage() {
   const [action, setAction] = useState("");
   const [viewLog, setViewLog] = useState<AdminAuditLog | null>(null);
 
+  useEffect(() => {
+    if (!viewLog) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setViewLog(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [viewLog]);
+
   // Live server health — refreshed every 30s.
   const [sys, setSys] = useState<SystemStatus | null>(null);
   useEffect(() => {
@@ -296,9 +303,9 @@ export default function AdminActivityLogsPage() {
       <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
 
       {viewLog && (
-        <div className="fixed inset-0 z-50 grid place-items-center p-4">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setViewLog(null)} />
-          <div className="relative w-full max-w-2xl max-h-[85vh] overflow-y-auto bg-white rounded-xl border border-sutra-line shadow-xl selection:bg-blue-100 selection:text-blue-900">
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 overflow-y-auto">
+          <div className="fixed inset-0 bg-black/40" onClick={() => setViewLog(null)} />
+          <div className="relative my-auto w-full max-w-2xl max-h-[85dvh] overflow-y-auto bg-white rounded-xl border border-sutra-line shadow-xl selection:bg-blue-100 selection:text-blue-900">
             {/* Header */}
             <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-sutra-line sticky top-0 bg-white z-10">
               <div className="flex items-center gap-2.5 min-w-0">

@@ -30,7 +30,7 @@ const CASE_STATUSES = [
   { value: "document_uploaded", label: "Documents Uploaded" },
   { value: "advance_analysis", label: "Advance Analysis" },
   { value: "ai_analysis", label: "AI Analysis" },
-  { value: "awaiting_officer_review", label: "Awaiting Officer Review" },
+  { value: "awaiting_officer_review", label: "Awaiting Mediator Review" },
   { value: "awaiting_legal_review", label: "Awaiting Legal Review" },
   { value: "legal_reviewed", label: "Legal Reviewed" },
   { value: "finalized", label: "Finalized" },
@@ -94,6 +94,21 @@ export default function AdminCasesPage() {
   const [courtEditNumber, setCourtEditNumber] = useState("");
   const [courtEditJudge, setCourtEditJudge] = useState("");
   const [courtEditing, setCourtEditing] = useState(false);
+
+  useEffect(() => {
+    const anyOpen = showCreate || showCourtCreate || Boolean(editFor) || Boolean(courtEditFor);
+    if (!anyOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowCreate(false);
+        setShowCourtCreate(false);
+        setEditFor(null);
+        setCourtEditFor(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showCreate, showCourtCreate, editFor, courtEditFor]);
 
   const fetchCases = useCallback(() => {
     setLoading(true);
@@ -420,13 +435,22 @@ export default function AdminCasesPage() {
       </div>
 
       {showCreate && (
-        <div className="fixed inset-0 z-50 grid place-items-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setShowCreate(false)} />
-          <div className="relative w-full max-w-lg bg-white rounded-xl p-5">
-            <h3 className="text-[15px] font-bold text-sutra-ink mb-1">Create Case</h3>
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 overflow-y-auto">
+          <div className="fixed inset-0 bg-black/50" onClick={() => setShowCreate(false)} />
+          <div className="relative my-auto w-full max-w-lg max-h-[90dvh] overflow-y-auto bg-white rounded-xl p-5">
+            <div className="flex items-start justify-between gap-3 mb-1">
+              <h3 className="text-[15px] font-bold text-sutra-ink">Create Case</h3>
+              <button
+                type="button"
+                onClick={() => setShowCreate(false)}
+                aria-label="Close"
+                className="p-1 rounded-lg text-sutra-ink-3 hover:text-sutra-ink hover:bg-sutra-bg transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
             <p className="text-[13px] text-sutra-ink-3 mb-4">
-              Assign the officer who will work the case. The officer owns it: it is
-              the only practitioner account that can see the case in their own list.
+              Assign the mediator who will handle the case.
             </p>
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
@@ -455,7 +479,7 @@ export default function AdminCasesPage() {
               </div>
               <div className="sm:col-span-2">
                 <SearchSelect
-                  label="Mediation Officer"
+                  label="Mediator"
                   required
                   value={newOfficer}
                   onChange={setNewOfficer}
@@ -522,29 +546,29 @@ export default function AdminCasesPage() {
           <EmptyState title="No court cases found" description="Try adjusting your filters" />
         ) : (
           <div className="bg-white border border-sutra-line rounded-xl overflow-x-auto">
-            <table className="w-full min-w-[760px]">
+            <table className="w-full">
               <thead className="border-b border-sutra-line-2 bg-sutra-bg/50">
                 <tr>
-                  <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Case</th>
-                  <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Filed by</th>
-                  <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Status</th>
-                  <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">PDF</th>
-                  <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Created</th>
-                  <th className="px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Actions</th>
+                  <th className="px-3 xl:px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Case</th>
+                  <th className="px-3 xl:px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3 hidden md:table-cell">Filed by</th>
+                  <th className="px-3 xl:px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Status</th>
+                  <th className="px-3 xl:px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3 hidden lg:table-cell">PDF</th>
+                  <th className="px-3 xl:px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3 hidden xl:table-cell">Created</th>
+                  <th className="px-3 xl:px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-sutra-line-2">
                 {courtCases.map((c) => (
                   <tr key={c.id} className="hover:bg-sutra-bg/40 transition-colors">
-                    <td className="px-4 py-3.5 max-w-[300px]">
+                    <td className="px-3 xl:px-4 py-3.5 max-w-[220px] xl:max-w-[300px]">
                       <p className="text-[13.5px] font-semibold text-sutra-ink truncate">#{c.id} {c.title}</p>
                       <p className="text-[11.5px] text-sutra-ink-3 truncate">{c.case_number ?? "No case number"}</p>
                     </td>
-                    <td className="px-4 py-3.5 text-[12.5px] text-sutra-ink-2 truncate max-w-[180px]">
+                    <td className="px-3 xl:px-4 py-3.5 text-[12.5px] text-sutra-ink-2 truncate max-w-[160px] hidden md:table-cell">
                       {c.user ? c.user.email : "—"}
                     </td>
-                    <td className="px-4 py-3.5"><StatusBadge status={c.status ?? ""} /></td>
-                    <td className="px-4 py-3.5 text-[12.5px] text-sutra-ink-2 truncate max-w-[160px]">
+                    <td className="px-3 xl:px-4 py-3.5"><StatusBadge status={c.status ?? ""} /></td>
+                    <td className="px-3 xl:px-4 py-3.5 text-[12.5px] text-sutra-ink-2 truncate max-w-[150px] hidden lg:table-cell">
                       {c.pdf_filename ? (
                         <span className="inline-flex items-center gap-1.5">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5 text-red-700 flex-shrink-0">
@@ -557,10 +581,10 @@ export default function AdminCasesPage() {
                         <span className="text-sutra-ink-3">None</span>
                       )}
                     </td>
-                    <td className="px-4 py-3.5 text-[12.5px] text-sutra-ink-2 whitespace-nowrap">
+                    <td className="px-3 xl:px-4 py-3.5 text-[12.5px] text-sutra-ink-2 whitespace-nowrap hidden xl:table-cell">
                       {c.created_at ? new Date(c.created_at).toLocaleDateString() : "—"}
                     </td>
-                    <td className="px-4 py-3.5">
+                    <td className="px-3 xl:px-4 py-3.5">
                       <div className="flex items-center justify-end gap-2">
                         {showDeleted ? (
                           <button
@@ -597,14 +621,14 @@ export default function AdminCasesPage() {
         <EmptyState title="No cases found" description="Try adjusting your filters" />
       ) : (
         <div className="bg-white border border-sutra-line rounded-xl overflow-x-auto">
-          <table className="w-full min-w-[760px]">
+          <table className="w-full">
             <thead className="border-b border-sutra-line-2 bg-sutra-bg/50">
               <tr>
-                <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Case</th>
-                <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Mediator</th>
-                <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Priority</th>
-                <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Status</th>
-                <th className="px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Actions</th>
+                <th className="px-3 xl:px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Case</th>
+                <th className="px-3 xl:px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3 hidden md:table-cell">Mediator</th>
+                <th className="px-3 xl:px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3 hidden lg:table-cell">Priority</th>
+                <th className="px-3 xl:px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Status</th>
+                <th className="px-3 xl:px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-sutra-line-2">
@@ -612,16 +636,16 @@ export default function AdminCasesPage() {
                 const officer = c.officer;
                 return (
                   <tr key={c.id} className="hover:bg-sutra-bg/40 transition-colors">
-                    <td className="px-4 py-3.5 max-w-[300px]">
+                    <td className="px-3 xl:px-4 py-3.5 max-w-[220px] xl:max-w-[300px]">
                       <p className="text-[13.5px] font-semibold text-sutra-ink truncate">#{c.id} {c.case_title}</p>
                       <p className="text-[11.5px] text-sutra-ink-3 truncate">{c.statement_of_charges ?? ""}</p>
                     </td>
-                    <td className="px-4 py-3.5 text-[12.5px] text-sutra-ink-2 truncate max-w-[180px]">
+                    <td className="px-3 xl:px-4 py-3.5 text-[12.5px] text-sutra-ink-2 truncate max-w-[160px] hidden md:table-cell">
                       {officer ? officer.email : "—"}
                     </td>
-                    <td className="px-4 py-3.5 text-[12.5px] capitalize text-sutra-ink-2">{c.priority ?? "—"}</td>
-                    <td className="px-4 py-3.5"><StatusBadge status={c.status ?? ""} /></td>
-                    <td className="px-4 py-3.5">
+                    <td className="px-3 xl:px-4 py-3.5 text-[12.5px] capitalize text-sutra-ink-2 hidden lg:table-cell">{c.priority ?? "—"}</td>
+                    <td className="px-3 xl:px-4 py-3.5"><StatusBadge status={c.status ?? ""} /></td>
+                    <td className="px-3 xl:px-4 py-3.5">
                       <div className="flex items-center justify-end gap-2">
                         {showDeleted ? (
                           <button
@@ -721,12 +745,9 @@ export default function AdminCasesPage() {
       )}
 
       {editFor && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center p-4"
-          onKeyDown={(e) => { if (e.key === "Escape") setEditFor(null); }}
-        >
-          <div className="absolute inset-0 bg-black/50" onClick={() => setEditFor(null)} />
-          <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white rounded-xl p-5">
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 overflow-y-auto">
+          <div className="fixed inset-0 bg-black/50" onClick={() => setEditFor(null)} />
+          <div className="relative my-auto w-full max-w-lg max-h-[90dvh] overflow-y-auto bg-white rounded-xl p-5">
             <div className="flex items-start justify-between gap-3 mb-1">
               <h3 className="text-[15px] font-bold text-sutra-ink">Edit Case</h3>
               <button
@@ -775,7 +796,7 @@ export default function AdminCasesPage() {
               </div>
               <div className="sm:col-span-2">
                 <SearchSelect
-                  label="Mediation Officer"
+                  label="Mediator"
                   value={editOfficer}
                   onChange={setEditOfficer}
                   options={userOpts(officers)}

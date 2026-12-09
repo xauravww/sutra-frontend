@@ -361,22 +361,22 @@ export default function AdminUsersPage() {
           </div>
 
           <div className="hidden md:block bg-white border border-sutra-line rounded-xl overflow-x-auto">
-          <table className="w-full min-w-[760px]">
+          <table className="w-full">
             <thead className="border-b border-sutra-line-2 bg-sutra-bg/50">
               <tr>
-                <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">User</th>
-                <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Role</th>
-                <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Status</th>
-                <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Subscription</th>
-                <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Joined</th>
-                <th className="px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Actions</th>
+                <th className="px-3 xl:px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">User</th>
+                <th className="px-3 xl:px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Role</th>
+                <th className="px-3 xl:px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Status</th>
+                <th className="px-3 xl:px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3 hidden lg:table-cell">Subscription</th>
+                <th className="px-3 xl:px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3 hidden xl:table-cell">Joined</th>
+                <th className="px-3 xl:px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-sutra-ink-3">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-sutra-line-2">
               {users.map((u) => (
                 <tr key={u.id} className="hover:bg-sutra-bg/40 transition-colors">
-                  <td className="px-4 py-3.5">
-                    <div className="flex items-center gap-3">
+                  <td className="px-3 xl:px-4 py-3.5 max-w-[220px]">
+                    <div className="flex items-center gap-3 min-w-0">
                       <span className="w-9 h-9 rounded-full bg-navy text-white grid place-items-center font-bold text-[13px] flex-none">
                         {(u.profile?.first_name ?? u.email).charAt(0).toUpperCase()}
                       </span>
@@ -409,7 +409,7 @@ export default function AdminUsersPage() {
                   <td className="px-4 py-3.5">
                     <StatusBadge status={u.account_status} />
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td className="px-3 xl:px-4 py-3.5 hidden lg:table-cell">
                     {u.subscription ? (
                       <span className="text-[12.5px] font-medium text-sutra-ink-2">
                         {u.subscription.plan?.name ?? "Plan"} · <span className="capitalize">{u.subscription.status}</span>
@@ -418,7 +418,7 @@ export default function AdminUsersPage() {
                       <span className="text-[12.5px] text-sutra-ink-3">None</span>
                     )}
                   </td>
-                  <td className="px-4 py-3.5 text-[12.5px] text-sutra-ink-3 whitespace-nowrap">
+                  <td className="px-3 xl:px-4 py-3.5 text-[12.5px] text-sutra-ink-3 whitespace-nowrap hidden xl:table-cell">
                     {u.created_at
                       ? new Date(u.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
                       : "—"}

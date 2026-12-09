@@ -213,10 +213,25 @@ export default function ProfilePage() {
             Professional Details
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input label="Employee ID" value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} placeholder="e.g. EMP-12345" />
-            <Input label="Cadre / Service" value={cadreService} onChange={(e) => setCadreService(e.target.value)} placeholder="e.g. IAS, IPS" />
+            <Input
+              label={user?.role === "legal_practitioner" ? "Bar Enrollment / ID" : "Employee / Judicial ID"}
+              value={employeeId}
+              onChange={(e) => setEmployeeId(e.target.value)}
+              placeholder={user?.role === "legal_practitioner" ? "e.g. BCI/1234/2020" : "e.g. JUD-12345"}
+            />
+            <Input
+              label={user?.role === "legal_practitioner" ? "Practice Area / Bar" : "Cadre / Service"}
+              value={cadreService}
+              onChange={(e) => setCadreService(e.target.value)}
+              placeholder={user?.role === "legal_practitioner" ? "e.g. Civil & Commercial, High Court" : "e.g. State Judicial Service"}
+            />
             <div className="col-span-1 sm:col-span-2">
-              <Input label="Designation / Rank" value={designation} onChange={(e) => setDesignation(e.target.value)} placeholder="e.g. District Judge" />
+              <Input
+                label={user?.role === "legal_practitioner" ? "Designation / Role" : "Designation / Rank"}
+                value={designation}
+                onChange={(e) => setDesignation(e.target.value)}
+                placeholder={user?.role === "legal_practitioner" ? "e.g. Advocate / Senior Counsel" : "e.g. District Judge"}
+              />
             </div>
           </div>
         </section>

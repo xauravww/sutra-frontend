@@ -57,6 +57,13 @@ export default function AdminPackagesPage() {
   const [loadError, setLoadError] = useState("");
 
   const [modalOpen, setModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setModalOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [modalOpen]);
   const [editing, setEditing] = useState<AdminPlan | null>(null);
   const [form, setForm] = useState<PlanForm>(EMPTY_FORM);
   const [listItemsText, setListItemsText] = useState("");
@@ -246,15 +253,22 @@ export default function AdminPackagesPage() {
                   <p className={`text-[13px] mt-0.5 ${p.is_popular ? "text-white/70" : "text-sutra-ink-3"}`}>{f.tag || f.grade_text || ""}</p>
                 </div>
                 <div className="p-5 flex-1 flex flex-col">
-                  <p className="text-[24px] font-bold tracking-tight text-sutra-ink">
-                    {fmtMoney(p.price_yearly ?? p.price_monthly)}
-                    <span className="text-[12px] font-medium text-sutra-ink-3">
-                      {p.price_yearly ? "/year" : f.per_unit ? (f.per_unit.startsWith("/") ? f.per_unit : `/${f.per_unit}`) : "/month"}
-                    </span>
-                  </p>
-                  {p.price_yearly != null && (
-                    <p className="text-[12px] text-sutra-ink-3 mt-0.5">Monthly: {fmtMoney(p.price_monthly)}</p>
-                  )}
+                  {(() => {
+                    const hasYearly = p.price_yearly != null && Number(p.price_yearly) > 0;
+                    return (
+                      <>
+                        <p className="text-[24px] font-bold tracking-tight text-sutra-ink">
+                          {fmtMoney(hasYearly ? p.price_yearly : p.price_monthly)}
+                          <span className="text-[12px] font-medium text-sutra-ink-3">
+                            {hasYearly ? "/year" : f.per_unit ? (f.per_unit.startsWith("/") ? f.per_unit : `/${f.per_unit}`) : "/month"}
+                          </span>
+                        </p>
+                        {hasYearly && p.price_monthly != null && Number(p.price_monthly) > 0 && (
+                          <p className="text-[12px] text-sutra-ink-3 mt-0.5">Monthly: {fmtMoney(p.price_monthly)}</p>
+                        )}
+                      </>
+                    );
+                  })()}
                   {f.description && <p className="text-[12.5px] text-sutra-ink-2 italic mt-2">{f.description}</p>}
                   {(f.list_items ?? []).length > 0 && (
                     <ul className="mt-3 space-y-1.5">
@@ -295,12 +309,22 @@ export default function AdminPackagesPage() {
       )}
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setModalOpen(false)} />
-          <div className="relative w-full max-w-2xl bg-white rounded-xl p-5 max-h-[90vh] overflow-y-auto">
-            <h3 className="text-[15px] font-bold text-sutra-ink mb-4">
-              {editing ? `Edit ${editing.name}` : "New Package"}
-            </h3>
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 overflow-y-auto">
+          <div className="fixed inset-0 bg-black/50" onClick={() => setModalOpen(false)} />
+          <div className="relative my-auto w-full max-w-2xl bg-white rounded-xl p-5 max-h-[90dvh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <h3 className="text-[15px] font-bold text-sutra-ink">
+                {editing ? `Edit ${editing.name}` : "New Package"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                aria-label="Close"
+                className="p-1 rounded-lg text-sutra-ink-3 hover:text-sutra-ink hover:bg-sutra-bg transition-colors"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="w-4 h-4"><path d="M18 6 6 18M6 6l12 12" /></svg>
+              </button>
+            </div>
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
                 <label className="block text-[13px] font-semibold text-sutra-ink-2 mb-1.5">Plan name *</label>

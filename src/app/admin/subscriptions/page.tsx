@@ -40,6 +40,13 @@ export default function AdminSubscriptionsPage() {
 
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeModal(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [modalOpen]);
   const [editing, setEditing] = useState<AdminSubscription | null>(null);
   const [form, setForm] = useState({ user_id: "", plan_id: "", status: "active", start_date: "", end_date: "" });
   const [saving, setSaving] = useState(false);
@@ -473,12 +480,9 @@ export default function AdminSubscriptionsPage() {
       <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
 
       {modalOpen && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center p-4"
-          onKeyDown={(e) => { if (e.key === "Escape") closeModal(); }}
-        >
-          <div className="absolute inset-0 bg-black/50" onClick={closeModal} />
-          <div className="relative w-full max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-xl p-5">
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 overflow-y-auto">
+          <div className="fixed inset-0 bg-black/50" onClick={closeModal} />
+          <div className="relative my-auto w-full max-w-md max-h-[90dvh] overflow-y-auto bg-white rounded-xl p-5">
             <div className="flex items-start justify-between gap-3 mb-4">
               <h3 className="text-[15px] font-bold text-sutra-ink">
                 {editing ? `Edit Subscription #${editing.id}` : "New Subscription"}

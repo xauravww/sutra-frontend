@@ -1,13 +1,19 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/lib/auth-context";
 import AppShell from "@/components/AppShell";
 import Link from "next/link";
 import Button, { Spinner } from "@/components/ui/Button";
 import { judicialCases, type JudicialCase } from "@/lib/api";
 import { useNotify } from "@/components/ui/Notify";
 
+const ALLOWED_CASE_ROLES = new Set(["judiciary", "admin", "owner"]);
+
 export default function CasesPage() {
+  const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const { toast, confirm } = useNotify();
   const [cases, setCases] = useState<JudicialCase[]>([]);
   const [loading, setLoading] = useState(true);
@@ -19,17 +25,28 @@ export default function CasesPage() {
   const [formError, setFormError] = useState("");
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
+  const canAccess = !!user && ALLOWED_CASE_ROLES.has(user.role);
+
+  useEffect(() => {
+    if (!authLoading && user && !canAccess) {
+      router.replace("/workspace");
+    }
+  }, [authLoading, user, canAccess, router]);
+
   const fetchCases = useCallback(() => {
+    if (!canAccess) return;
     judicialCases
       .list()
       .then((res) => setCases(Array.isArray(res.data) ? res.data : []))
       .catch(() => setCases([]))
       .finally(() => setLoading(false));
-  }, []);
+  }, [canAccess]);
 
   useEffect(() => {
     fetchCases();
   }, [fetchCases]);
+
+  if (authLoading || !user || !canAccess) return null;
 
   const filtered = cases.filter((c) => {
     const q = search.toLowerCase();

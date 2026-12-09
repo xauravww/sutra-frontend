@@ -336,15 +336,24 @@ export default function TopBar({ onMobileSidebarToggle }: TopBarProps = {}) {
             />
           )}
 
-          <button
-            onClick={logout}
-            title="Sign out"
-            aria-label="Sign out"
-            className="inline-flex items-center justify-center w-9 h-9 sm:w-auto sm:h-auto text-xs sm:text-sm font-semibold text-sutra-ink-3 hover:text-navy px-0 sm:px-3 py-2 rounded-lg transition-colors flex-none hover:bg-tint sm:hover:bg-transparent"
-          >
-            <svg className="w-[18px] h-[18px] sm:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
-            <span className="hidden sm:inline">Sign out</span>
-          </button>
+          {user ? (
+            <button
+              onClick={logout}
+              title="Sign out"
+              aria-label="Sign out"
+              className="inline-flex items-center justify-center w-9 h-9 sm:w-auto sm:h-auto text-xs sm:text-sm font-semibold text-sutra-ink-3 hover:text-navy px-0 sm:px-3 py-2 rounded-lg transition-colors flex-none hover:bg-tint sm:hover:bg-transparent"
+            >
+              <svg className="w-[18px] h-[18px] sm:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
+              <span className="hidden sm:inline">Sign out</span>
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              className="inline-flex items-center justify-center text-xs sm:text-sm font-semibold text-navy hover:text-navy-dark px-3 py-2 rounded-lg transition-colors flex-none no-underline"
+            >
+              Sign in
+            </Link>
+          )}
         </div>
       </div>
 

@@ -9,7 +9,7 @@ const PAGE_SIZE = 50;
 
 const LEGACY_ROLE_LABELS: Record<string, string> = {
   officer: "Mediator",
-  cvo: "CVO",
+  cvo: "Legacy Reviewer",
 };
 
 const roleLabel = (role: string) =>
