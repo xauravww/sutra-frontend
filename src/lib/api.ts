@@ -1161,6 +1161,15 @@ export const user = {
       json: data,
     }),
 
+  suggestPersonalLibraryMemory: (content: string) =>
+    request<{ success: boolean; data: { title: string; notes: string } }>(
+      "/api/v1/users/me/personal-library/suggest",
+      {
+        method: "POST",
+        json: { content },
+      }
+    ),
+
   uploadPersonalLibraryDoc: (file: File, title?: string, docType?: string) => {
     const fd = new FormData();
     fd.append("file", file);

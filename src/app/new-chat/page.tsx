@@ -363,11 +363,12 @@ function NewChatContent() {
     if (savingMemoryId !== null || savedMemoryIds.has(id)) return;
     setSavingMemoryId(id);
     try {
-      const firstLine = text.split("\n").find((l) => l.trim().length > 0)?.trim() ?? "Saved from chat";
-      const title = firstLine.length > 60 ? `${firstLine.slice(0, 57)}...` : firstLine;
+      const suggestion = await userApi.suggestPersonalLibraryMemory(text);
+      const title = suggestion.data.title.trim();
+      const notes = suggestion.data.notes.trim();
       await userApi.createPersonalLibraryDoc({
         title,
-        content: text,
+        content: notes,
         doc_type: "note",
       });
       setSavedMemoryIds((prev) => new Set(prev).add(id));
