@@ -126,7 +126,7 @@ export default function PersonalLibrary({ onBack }: { onBack: () => void }) {
     let active = true;
     user.listPersonalLibrary()
       .then(({ data }) => {
-        if (active) setLibrary({ status: "ready", items: data ?? [] });
+        if (active) setLibrary({ status: "ready", items: (data ?? []).filter((d) => d.doc_type !== "sync_file") });
       })
       .catch(() => {
         if (active) setLibrary({ status: "error" });
@@ -346,7 +346,7 @@ export default function PersonalLibrary({ onBack }: { onBack: () => void }) {
               </div>
             )}
           </div>
-          {!draft && items.length > 0 && (
+          {!draft && (
             <div className={`shrink-0 ${showCompactReader ? "hidden @3xl/library:block" : ""}`}>
               <LibraryActions onOpen={openDraft} disabled={removing} />
             </div>
@@ -517,10 +517,9 @@ export default function PersonalLibrary({ onBack }: { onBack: () => void }) {
           </span>
           <div className="min-w-0">
             <h2 id="library-empty-heading" className="text-xl font-semibold">Your library is empty</h2>
-            <p className="mt-1 mb-4 max-w-[54ch] text-sm text-sutra-ink-2">
+            <p className="mt-1 max-w-[54ch] text-sm text-sutra-ink-2">
               Start with something you often refer to, like a case summary, a favorite clause, or a research note.
             </p>
-            <LibraryActions onOpen={openDraft} />
           </div>
         </section>
       ) : (

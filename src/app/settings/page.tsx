@@ -176,7 +176,7 @@ export default function SettingsPage() {
       <div className="flex flex-1 min-h-0">
         <AppSidebar mobileOpen={sidebarOpen} onMobileClose={() => setSidebarOpen(false)} />
         <main className="min-w-0 flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className={`mx-auto ${activeSection === "personal-library" || activeSection === "synced-docs" ? "max-w-6xl" : "max-w-3xl"}`}>
+          <div className={`mx-auto ${activeSection === "personal-library" ? "max-w-6xl" : activeSection === "synced-docs" ? "max-w-4xl" : "max-w-3xl"}`}>
             {activeSection === "personal-library" ? (
               <PersonalLibrary
                 onBack={() => {

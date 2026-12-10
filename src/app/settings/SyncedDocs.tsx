@@ -13,7 +13,7 @@ export default function SyncedDocs(_props: SyncedDocsProps) {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [viewerDoc, setViewerDoc] = useState<PersonalLibraryDoc | null>(null);
-  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [desktopNoticeDoc, setDesktopNoticeDoc] = useState<PersonalLibraryDoc | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -43,28 +43,21 @@ export default function SyncedDocs(_props: SyncedDocsProps) {
     );
   }, [docs, search]);
 
-  const handleDelete = async (id: number) => {
-    setDeletingId(id);
-    try {
-      await userApi.deletePersonalLibraryDoc(id);
-      setDocs((prev) => prev.filter((d) => d.id !== id));
-      if (viewerDoc?.id === id) setViewerDoc(null);
-    } catch {
-      setError("Failed to delete synced document.");
-    } finally {
-      setDeletingId(null);
-    }
-  };
+
 
   return (
     <div className="space-y-4">
+      <div className="rounded-lg border border-stone-200 bg-stone-50 px-4 py-2.5 text-xs text-stone-600">
+        Note: Sutra does not store your original files. Only the extracted text is encrypted and saved for memory reference; your original files remain on your desktop.
+      </div>
+
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </div>
       )}
 
-      <div className="rounded-xl border border-stone-200 bg-white p-5 space-y-4">
+      <div className="rounded-xl border border-stone-200 bg-white p-4 space-y-3">
         <div className="flex items-center gap-3">
           <div className="relative flex-1">
             <input
@@ -103,14 +96,19 @@ export default function SyncedDocs(_props: SyncedDocsProps) {
             {filtered.map((doc) => (
               <div
                 key={doc.id}
-                className="py-4 flex items-center justify-between gap-4"
+                className="py-3 flex items-center justify-between gap-4"
               >
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-semibold text-stone-900 truncate">
                     {doc.title}
                   </div>
-                  <div className="text-xs text-stone-500 mt-0.5">
-                    Synced file · {doc.created_at ? new Date(doc.created_at).toLocaleString() : ""}
+                  <div className="text-xs text-stone-500 mt-0.5 flex items-center gap-2">
+                    <span>Synced file · {doc.created_at ? new Date(doc.created_at).toLocaleString() : ""}</span>
+                    {doc.content.startsWith("[Synced Desktop File]") && (
+                      <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-medium">
+                        Text extraction failed — re-sync from desktop app
+                      </span>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -123,11 +121,10 @@ export default function SyncedDocs(_props: SyncedDocsProps) {
                   </button>
                   <button
                     type="button"
-                    disabled={deletingId === doc.id}
-                    onClick={() => void handleDelete(doc.id)}
-                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-red-200 text-red-700 hover:bg-red-50 disabled:opacity-50"
+                    onClick={() => setDesktopNoticeDoc(doc)}
+                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-50"
                   >
-                    {deletingId === doc.id ? "Removing..." : "Remove"}
+                    Remove
                   </button>
                 </div>
               </div>
@@ -135,6 +132,33 @@ export default function SyncedDocs(_props: SyncedDocsProps) {
           </div>
         )}
       </div>
+
+      {desktopNoticeDoc && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-xl space-y-4">
+            <h2 className="text-base font-semibold text-stone-900">
+              Delete from Desktop Sync Client
+            </h2>
+            <p className="text-sm text-stone-600 leading-relaxed">
+              <span className="font-medium text-stone-900 break-all">{desktopNoticeDoc.title}</span> is managed by{" "}
+              <span className="font-medium">Sutra Desktop Sync</span>. To avoid sync issues, please delete it from your desktop sync folder or the Sutra Desktop Sync app.
+            </p>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setDesktopNoticeDoc(null)}
+                className="px-4 py-2 text-sm font-medium rounded-lg bg-navy text-white hover:opacity-90"
+              >
+                Got it
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {viewerDoc && (
         <div className="fixed inset-0 z-50 bg-stone-50 flex flex-col">
