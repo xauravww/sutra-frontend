@@ -6,6 +6,7 @@ import Button from "@/components/ui/Button";
 import AppSidebar from "@/components/AppSidebar";
 import TopBar from "@/components/TopBar";
 import PersonalLibrary from "./PersonalLibrary";
+import SyncedDocs from "./SyncedDocs";
 
 const IS_PROD = process.env.NODE_ENV === "production";
 
@@ -44,7 +45,7 @@ function formatEnumLabel(value: string): string {
 
 export default function SettingsPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState<"menu" | "case-memory" | "personal-library" | "my-memory">("menu");
+  const [activeSection, setActiveSection] = useState<"menu" | "case-memory" | "personal-library" | "synced-docs">("menu");
   const [loading, setLoading] = useState(true);
   const [memoryEnabled, setMemoryEnabled] = useState(false);
   const [selectedCaseTypes, setSelectedCaseTypes] = useState<string[]>([]);
@@ -175,7 +176,7 @@ export default function SettingsPage() {
       <div className="flex flex-1 min-h-0">
         <AppSidebar mobileOpen={sidebarOpen} onMobileClose={() => setSidebarOpen(false)} />
         <main className="min-w-0 flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className={`mx-auto ${activeSection === "personal-library" ? "max-w-6xl" : "max-w-3xl"}`}>
+          <div className={`mx-auto ${activeSection === "personal-library" || activeSection === "synced-docs" ? "max-w-6xl" : "max-w-3xl"}`}>
             {activeSection === "personal-library" ? (
               <PersonalLibrary
                 onBack={() => {
@@ -201,7 +202,7 @@ export default function SettingsPage() {
                         savedCaseMemorySnapshot !== "" &&
                         currentSnapshot !== savedCaseMemorySnapshot;
                       const hasUnsavedMemory =
-                        activeSection === "my-memory" &&
+                        false &&
                         (newMemoryText.trim() !== "" || editingMemoryId !== null);
 
                       if (
@@ -223,14 +224,18 @@ export default function SettingsPage() {
                     ? "Settings"
                     : activeSection === "case-memory"
                       ? "Case Memory Preferences"
-                      : "My Memory"}
+                      : activeSection === "synced-docs"
+                        ? "Synced Documents"
+                        : "My Memory"}
                 </h1>
                 <p className="text-[14px] text-sutra-ink-2">
                   {activeSection === "menu"
-                    ? "Manage your case memory preferences, personal encrypted library, and what Sutra remembers."
+                    ? "Manage your case memory preferences, my memory, and synced documents."
                     : activeSection === "case-memory"
                       ? "Choose case types, court levels, or courts from the Library."
-                      : "View, pin, or remove what Sutra remembers about your preferences."}
+                      : activeSection === "synced-docs"
+                        ? "Documents automatically synced from your desktop folder via Sutra Desktop Sync."
+                        : "Save private notes and documents for Sutra to reference in chat."}
                 </p>
               </div>
             )}
@@ -247,17 +252,17 @@ export default function SettingsPage() {
                   },
                   {
                     id: "personal-library" as const,
-                    title: "Personal Encrypted Library",
+                    title: "My Memory",
                     desc: "Save private notes and documents for Sutra to reference in chat.",
                     badge: null,
                     comingSoon: false,
                   },
                   {
-                    id: "my-memory" as const,
-                    title: "My Memory (What Sutra Remembers)",
-                    desc: "See what Sutra has learned about your preferences, pin or delete items.",
-                    badge: IS_PROD ? "Coming Soon" : `${memories.length} memories`,
-                    comingSoon: IS_PROD,
+                    id: "synced-docs" as const,
+                    title: "Synced Documents",
+                    desc: "View and manage documents synced from your desktop folder.",
+                    badge: null,
+                    comingSoon: false,
                   },
                 ].map((row) => (
                   <button
@@ -444,7 +449,11 @@ export default function SettingsPage() {
             ))}
 
             {/* My Memory (What Sutra Remembers) */}
-            {activeSection === "my-memory" && (
+            {activeSection === "synced-docs" && (
+              <SyncedDocs onBack={() => setActiveSection("menu")} />
+            )}
+
+            {false && (
             <section className="border border-stone-200 rounded-xl p-6 bg-white">
               <h2 className="text-[16px] font-semibold text-stone-900">
                 My Memory (What Sutra Remembers)

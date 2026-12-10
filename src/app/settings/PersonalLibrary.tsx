@@ -321,11 +321,11 @@ export default function PersonalLibrary({ onBack }: { onBack: () => void }) {
           <div className="min-w-0 relative">
             <div className={`flex items-center gap-2 ${showCompactReader ? "sr-only @3xl/library:not-sr-only" : ""}`}>
               <h1 id="personal-library-title" tabIndex={-1} className="text-[1.875rem] leading-tight font-bold tracking-tight text-balance outline-none">
-                Personal Encrypted Library
+                My Memory
               </h1>
               <button
                 type="button"
-                aria-label="About Personal Encrypted Library"
+                aria-label="About My Memory"
                 aria-expanded={showInfo}
                 onClick={() => setShowInfo((v) => !v)}
                 className={`grid size-7 shrink-0 place-items-center rounded-full text-sutra-ink-3 hover:bg-tint hover:text-navy ${focusRing}`}
