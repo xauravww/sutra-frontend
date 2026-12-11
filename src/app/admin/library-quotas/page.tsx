@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { adminLibraryQuotas, type LibraryQuotaUserRow } from "@/lib/library";
 import { Spinner } from "@/components/ui/Button";
 import { SearchInput, FilterSelect, EmptyState, ErrorState } from "@/components/admin/ui";
+import { useNotify } from "@/components/ui/Notify";
 
 const PAGE_SIZE = 50;
 
@@ -25,6 +26,7 @@ const ROLE_OPTIONS = [
 ].map((r) => ({ value: r, label: roleLabel(r) }));
 
 export default function LibraryQuotasPage() {
+  const { toast } = useNotify();
   const [rows, setRows] = useState<LibraryQuotaUserRow[]>([]);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState("");
@@ -93,13 +95,20 @@ export default function LibraryQuotasPage() {
   }, [initialLoading, rows.length, total, loadPage]);
 
   const applyLimit = async (row: LibraryQuotaUserRow) => {
-    const value = Number(edits[row.user.id]);
-    if (!Number.isFinite(value) || value <= 0) return;
+    const raw = (edits[row.user.id] ?? "").trim();
+    const value = Number(raw);
+    if (!raw || !Number.isFinite(value) || value <= 0) {
+      toast("Daily limit must be a positive number (at least 1).", "error");
+      return;
+    }
     setBusyId(row.user.id);
     try {
       await adminLibraryQuotas.setLimit(row.user.id, Math.floor(value));
+      toast("Daily limit updated", "success");
       setEdits((prev) => { const next = { ...prev }; delete next[row.user.id]; return next; });
       loadPage({ offset: 0, append: false });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Failed to update daily limit", "error");
     } finally {
       setBusyId(null);
     }
@@ -187,7 +196,7 @@ export default function LibraryQuotasPage() {
                         onChange={(e) => setEdits((p) => ({ ...p, [row.user.id]: e.target.value }))}
                         className="w-20 h-8 rounded-lg border border-sutra-line px-2 text-[13px] focus:border-navy/50 focus:outline-none"
                       />
-                      <button
+                      <button type="button"
                         onClick={() => applyLimit(row)}
                         disabled={busyId === row.user.id || !editing}
                         className="h-8 px-3 rounded-lg bg-navy text-white text-[12px] font-bold hover:bg-navy-dark disabled:opacity-40"
@@ -195,7 +204,7 @@ export default function LibraryQuotasPage() {
                         Apply
                       </button>
                       {row.limit !== null && (
-                        <button
+                        <button type="button"
                           onClick={() => clearLimit(row)}
                           disabled={busyId === row.user.id}
                           className="h-8 px-3 rounded-lg border border-sutra-line text-sutra-ink-2 text-[12px] font-semibold hover:text-navy disabled:opacity-40"
@@ -248,7 +257,7 @@ export default function LibraryQuotasPage() {
                               onChange={(e) => setEdits((p) => ({ ...p, [row.user.id]: e.target.value }))}
                               className="w-20 h-8 rounded-lg border border-sutra-line px-2 text-[13px] focus:border-navy/50 focus:outline-none"
                             />
-                            <button
+                            <button type="button"
                               onClick={() => applyLimit(row)}
                               disabled={busyId === row.user.id || !editing}
                               className="h-8 px-3 rounded-lg bg-navy text-white text-[12px] font-bold hover:bg-navy-dark disabled:opacity-40"
@@ -256,7 +265,7 @@ export default function LibraryQuotasPage() {
                               Apply
                             </button>
                             {row.limit !== null && (
-                              <button
+                              <button type="button"
                                 onClick={() => clearLimit(row)}
                                 disabled={busyId === row.user.id}
                                 className="h-8 px-3 rounded-lg border border-sutra-line text-sutra-ink-2 text-[12px] font-semibold hover:text-navy disabled:opacity-40"

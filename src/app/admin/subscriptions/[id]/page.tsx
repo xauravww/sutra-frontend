@@ -107,7 +107,7 @@ export default function AdminSubscriptionDetailPage({ params }: { params: Promis
             </div>
           </div>
           <div className="flex gap-2">
-            <button
+            <button type="button"
               onClick={resend}
               className="inline-flex items-center rounded-xl border border-sutra-line bg-white px-4 h-10 text-[13px] font-semibold text-sutra-ink-2 hover:bg-tint transition-colors"
             >

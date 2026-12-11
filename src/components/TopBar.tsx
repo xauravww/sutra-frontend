@@ -85,14 +85,21 @@ export default function TopBar({ onMobileSidebarToggle }: TopBarProps = {}) {
     loadStats();
   }, [loadStats]);
 
-  // Close on outside click.
+  // Close on outside click or Escape.
   useEffect(() => {
     if (!open) return;
     const onDoc = (e: MouseEvent) => {
       if (bellRef.current && !bellRef.current.contains(e.target as Node)) setOpen(false);
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
     document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      window.removeEventListener("keydown", onKey);
+    };
   }, [open]);
 
   const toggleBell = () => {
@@ -206,7 +213,7 @@ export default function TopBar({ onMobileSidebarToggle }: TopBarProps = {}) {
                 <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-sutra-line bg-white">
                   <p className="text-[14px] font-bold text-sutra-ink">Notifications</p>
                   {unread > 0 && (
-                    <button onClick={markAllRead} className="text-[12px] font-semibold text-navy hover:underline">
+                    <button type="button" onClick={markAllRead} className="text-[12px] font-semibold text-navy hover:underline">
                       Mark all read
                     </button>
                   )}

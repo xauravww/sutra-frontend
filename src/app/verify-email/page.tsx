@@ -8,7 +8,7 @@ import Button, { Spinner } from "@/components/ui/Button";
 import { useVerifyEmailForm } from "@/hooks/useVerifyEmailForm";
 
 function VerifyEmailForm() {
-  const { email, reason, otp, setOtp, devOtp, error, success, loading, sending, cooldown, sendOtp, verify } =
+  const { email, reason, otp, setOtp, devOtp, error, fieldErrors, setFieldErrors, success, loading, sending, cooldown, sendOtp, verify } =
     useVerifyEmailForm();
 
   return (
@@ -35,7 +35,11 @@ function VerifyEmailForm() {
           maxLength={6}
           placeholder="000000"
           value={otp}
-          onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+          onChange={(e) => {
+            setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
+            if (fieldErrors.otpCode) setFieldErrors((p) => ({ ...p, otpCode: "" }));
+          }}
+          error={fieldErrors.otpCode}
           required
         />
       </div>

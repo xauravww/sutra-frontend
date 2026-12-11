@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { auth } from "@/lib/api";
+import { auth, parseApiFieldErrors } from "@/lib/api";
 
 const COOLDOWN_SECONDS = 60;
 
@@ -17,6 +17,7 @@ export function useVerifyEmailForm() {
   const [otp, setOtp] = useState("");
   const [devOtp, setDevOtp] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
@@ -53,19 +54,30 @@ export function useVerifyEmailForm() {
   }, [email, cooldown]);
 
   const verify = useCallback(async () => {
-    if (!email || !otp) return;
     setError("");
+    if (!email) {
+      setError("Email address is missing. Please return to login.");
+      return;
+    }
+    if (!/^\d{6}$/.test(otp.trim())) {
+      setFieldErrors({ otpCode: "OTP must be 6 digits" });
+      setError("OTP must be 6 digits");
+      return;
+    }
+    setFieldErrors({});
     setLoading(true);
     try {
-      await auth.verifyOtp(email, otp);
+      await auth.verifyOtp(email, otp.trim());
       setSuccess("Account verified! Redirecting to login...");
       setTimeout(() => router.push("/login"), 1500);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Verification failed");
+      const parsed = parseApiFieldErrors(err);
+      setFieldErrors(parsed.fields);
+      setError(parsed.message || "Verification failed");
     } finally {
       setLoading(false);
     }
   }, [email, otp, router]);
 
-  return { email, reason, otp, setOtp, devOtp, error, success, loading, sending, cooldown, sendOtp, verify };
+  return { email, reason, otp, setOtp, devOtp, error, fieldErrors, setFieldErrors, success, loading, sending, cooldown, sendOtp, verify };
 }

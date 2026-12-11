@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { X } from "lucide-react";
-import { admin, type AdminCase, type AdminUser, type AdminJudicialCase } from "@/lib/api";
+import { admin, parseApiFieldErrors, type AdminCase, type AdminUser, type AdminJudicialCase } from "@/lib/api";
 import { useNotify } from "@/components/ui/Notify";
 import {
   PageHeader,
@@ -70,6 +70,7 @@ export default function AdminCasesPage() {
   const [newTitle, setNewTitle] = useState("");
   const [newDesc, setNewDesc] = useState("");
   const [newOfficer, setNewOfficer] = useState("");
+  const [createErrors, setCreateErrors] = useState<Record<string, string>>({});
   const [creating, setCreating] = useState(false);
 
   // Create court case modal
@@ -86,6 +87,7 @@ export default function AdminCasesPage() {
   const [editDesc, setEditDesc] = useState("");
   const [editPriority, setEditPriority] = useState("medium");
   const [editOfficer, setEditOfficer] = useState("");
+  const [editErrors, setEditErrors] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState(false);
 
   // Edit court case modal
@@ -170,7 +172,15 @@ export default function AdminCasesPage() {
   };
 
   const handleCreate = async () => {
-    if (!newTitle.trim() || !newDesc.trim() || !newOfficer) return;
+    const errs: Record<string, string> = {};
+    if (!newTitle.trim()) errs.title = "Case title is required";
+    if (!newDesc.trim()) errs.desc = "Description is required";
+    if (!newOfficer) errs.officer = "Please select a mediator";
+    if (Object.keys(errs).length > 0) {
+      setCreateErrors(errs);
+      return;
+    }
+    setCreateErrors({});
     setCreating(true);
     try {
       await admin.createCase({ title: newTitle.trim(), description: newDesc.trim(), officer_id: Number(newOfficer) });
@@ -179,9 +189,12 @@ export default function AdminCasesPage() {
       setNewTitle("");
       setNewDesc("");
       setNewOfficer("");
+      setCreateErrors({});
       fetchCases();
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Failed to create case", "error");
+      const parsed = parseApiFieldErrors(e);
+      setCreateErrors(parsed.fields);
+      toast(parsed.message || "Failed to create case", "error");
     } finally {
       setCreating(false);
     }
@@ -310,6 +323,11 @@ export default function AdminCasesPage() {
 
   const handleEdit = async () => {
     if (!editFor) return;
+    if (!editTitle.trim()) {
+      setEditErrors({ case_title: "Title must not be empty" });
+      return;
+    }
+    setEditErrors({});
     setEditing(true);
     try {
       await admin.updateCase(editFor.id, {
@@ -320,9 +338,12 @@ export default function AdminCasesPage() {
       });
       toast("Case updated", "success");
       setEditFor(null);
+      setEditErrors({});
       fetchCases();
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Update failed", "error");
+      const parsed = parseApiFieldErrors(e);
+      setEditErrors(parsed.fields);
+      toast(parsed.message || "Update failed", "error");
     } finally {
       setEditing(false);
     }
@@ -369,7 +390,7 @@ export default function AdminCasesPage() {
         subtitle={`${totalShown.toLocaleString()} total cases`}
         actions={
           !showDeleted && kind === "mediation" ? (
-            <button
+            <button type="button"
               onClick={openCreate}
               className="inline-flex items-center gap-1.5 bg-navy text-white rounded-xl text-[14px] font-semibold px-4 py-2.5 hover:bg-navy-dark transition-colors"
             >
@@ -379,7 +400,7 @@ export default function AdminCasesPage() {
               New Case
             </button>
           ) : !showDeleted ? (
-            <button
+            <button type="button"
               onClick={openCourtCreate}
               className="inline-flex items-center gap-1.5 bg-navy text-white rounded-xl text-[14px] font-semibold px-4 py-2.5 hover:bg-navy-dark transition-colors"
             >
@@ -394,7 +415,7 @@ export default function AdminCasesPage() {
 
       {/* Type toggle: mediator vs court */}
       <div className="flex rounded-xl border border-sutra-line bg-white overflow-hidden mb-6 w-fit">
-        <button
+        <button type="button"
           onClick={() => switchKind("mediation")}
           className={`px-5 py-2.5 text-[13.5px] font-semibold transition-colors ${
             kind === "mediation" ? "bg-navy text-white" : "text-sutra-ink-2 hover:bg-tint"
@@ -402,7 +423,7 @@ export default function AdminCasesPage() {
         >
           Mediator Cases
         </button>
-        <button
+        <button type="button"
           onClick={() => switchKind("court")}
           className={`px-5 py-2.5 text-[13.5px] font-semibold transition-colors ${
             kind === "court" ? "bg-navy text-white" : "text-sutra-ink-2 hover:bg-tint"
@@ -414,7 +435,7 @@ export default function AdminCasesPage() {
 
       {/* Deleted / trash view (soft delete, bug #1572) */}
       <div className="flex flex-wrap items-center gap-3 mb-5">
-        <button
+        <button type="button"
           onClick={toggleDeleted}
           className={`inline-flex items-center gap-2 rounded-xl border px-3.5 h-9 text-[12.5px] font-semibold transition-colors ${
             showDeleted
@@ -460,10 +481,16 @@ export default function AdminCasesPage() {
                 <input
                   type="text"
                   value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
+                  onChange={(e) => {
+                    setNewTitle(e.target.value);
+                    if (createErrors.title) setCreateErrors((p) => ({ ...p, title: "" }));
+                  }}
                   placeholder="e.g. State vs. Accused"
-                  className="w-full h-11 rounded-lg border border-sutra-line bg-white px-3.5 text-[14px] text-sutra-ink outline-none focus:border-navy"
+                  className={`w-full h-11 rounded-lg border bg-white px-3.5 text-[14px] text-sutra-ink outline-none ${
+                    createErrors.title ? "border-red-500 focus:border-red-600" : "border-sutra-line focus:border-navy"
+                  }`}
                 />
+                {createErrors.title && <p className="mt-1 text-[12px] text-red-600">{createErrors.title}</p>}
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-[13px] font-semibold text-sutra-ink-2 mb-1.5">
@@ -472,21 +499,31 @@ export default function AdminCasesPage() {
                 <input
                   type="text"
                   value={newDesc}
-                  onChange={(e) => setNewDesc(e.target.value)}
+                  onChange={(e) => {
+                    setNewDesc(e.target.value);
+                    if (createErrors.desc) setCreateErrors((p) => ({ ...p, desc: "" }));
+                  }}
                   placeholder="Brief description / charges"
-                  className="w-full h-11 rounded-lg border border-sutra-line bg-white px-3.5 text-[14px] text-sutra-ink outline-none focus:border-navy"
+                  className={`w-full h-11 rounded-lg border bg-white px-3.5 text-[14px] text-sutra-ink outline-none ${
+                    createErrors.desc ? "border-red-500 focus:border-red-600" : "border-sutra-line focus:border-navy"
+                  }`}
                 />
+                {createErrors.desc && <p className="mt-1 text-[12px] text-red-600">{createErrors.desc}</p>}
               </div>
               <div className="sm:col-span-2">
                 <SearchSelect
                   label="Mediator"
                   required
                   value={newOfficer}
-                  onChange={setNewOfficer}
+                  onChange={(v) => {
+                    setNewOfficer(v);
+                    if (createErrors.officer) setCreateErrors((p) => ({ ...p, officer: "" }));
+                  }}
                   options={userOpts(officers)}
-                  placeholder="Search officer..."
+                  placeholder="Search mediator..."
                   emptyHint="No practitioner accounts yet — create one in Users first"
                 />
+                {createErrors.officer && <p className="mt-1 text-[12px] text-red-600">{createErrors.officer}</p>}
                 <p className="text-[12px] text-sutra-ink-3 mt-1.5">
                   Required. This is the legal practitioner assigned to the case — the
                   case does not appear in anyone&apos;s list until one is set.
@@ -494,14 +531,14 @@ export default function AdminCasesPage() {
               </div>
             </div>
             <div className="flex gap-3 mt-5">
-              <button
+              <button type="button"
                 onClick={handleCreate}
                 disabled={creating}
                 className="inline-flex items-center bg-navy text-white rounded-xl text-[14px] font-semibold px-5 h-11 hover:bg-navy-dark transition-colors disabled:opacity-50"
               >
                 {creating ? "Creating..." : "Create Case"}
               </button>
-              <button
+              <button type="button"
                 onClick={() => setShowCreate(false)}
                 className="inline-flex items-center rounded-xl border border-sutra-line bg-white px-5 h-11 text-[14px] font-semibold text-sutra-ink-2 hover:bg-tint transition-colors"
               >
@@ -587,7 +624,7 @@ export default function AdminCasesPage() {
                     <td className="px-3 xl:px-4 py-3.5">
                       <div className="flex items-center justify-end gap-2">
                         {showDeleted ? (
-                          <button
+                          <button type="button"
                             onClick={() => handleRestoreCourt(c)}
                             className="h-8 px-3 rounded-lg border border-sutra-line bg-white text-[12px] font-semibold text-sutra-ink-2 hover:bg-green-50 hover:text-green-700 hover:border-green-300 transition-colors"
                           >
@@ -595,13 +632,13 @@ export default function AdminCasesPage() {
                           </button>
                         ) : (
                           <>
-                            <button
+                            <button type="button"
                               onClick={() => openCourtEdit(c)}
                               className="h-8 px-3 rounded-lg border border-sutra-line bg-white text-[12px] font-semibold text-sutra-ink-2 hover:bg-tint transition-colors"
                             >
                               Edit
                             </button>
-                            <button
+                            <button type="button"
                               onClick={() => handleDeleteCourt(c)}
                               className="h-8 px-3 rounded-lg border border-sutra-line bg-white text-[12px] font-semibold text-sutra-ink-2 hover:bg-red-50 hover:text-red-700 hover:border-red-300 transition-colors"
                             >
@@ -648,7 +685,7 @@ export default function AdminCasesPage() {
                     <td className="px-3 xl:px-4 py-3.5">
                       <div className="flex items-center justify-end gap-2">
                         {showDeleted ? (
-                          <button
+                          <button type="button"
                             onClick={() => handleRestore(c)}
                             className="h-8 px-3 rounded-lg border border-sutra-line bg-white text-[12px] font-semibold text-sutra-ink-2 hover:bg-green-50 hover:text-green-700 hover:border-green-300 transition-colors"
                           >
@@ -656,13 +693,13 @@ export default function AdminCasesPage() {
                           </button>
                         ) : (
                           <>
-                            <button
+                            <button type="button"
                               onClick={() => openEdit(c)}
                               className="h-8 px-3 rounded-lg border border-sutra-line bg-white text-[12px] font-semibold text-sutra-ink-2 hover:bg-tint transition-colors"
                             >
                               Edit
                             </button>
-                            <button
+                            <button type="button"
                               onClick={() => handleDelete(c)}
                               className="h-8 px-3 rounded-lg border border-sutra-line bg-white text-[12px] font-semibold text-sutra-ink-2 hover:bg-red-50 hover:text-red-700 hover:border-red-300 transition-colors"
                             >
@@ -726,14 +763,14 @@ export default function AdminCasesPage() {
               />
             </div>
             <div className="flex gap-3 mt-5">
-              <button
+              <button type="button"
                 onClick={handleCourtCreate}
                 disabled={courtCreating}
                 className="inline-flex items-center bg-navy text-white rounded-xl text-[14px] font-semibold px-5 h-11 hover:bg-navy-dark transition-colors disabled:opacity-50"
               >
                 {courtCreating ? "Creating..." : "Create Court Case"}
               </button>
-              <button
+              <button type="button"
                 onClick={() => setShowCourtCreate(false)}
                 className="inline-flex items-center rounded-xl border border-sutra-line bg-white px-5 h-11 text-[14px] font-semibold text-sutra-ink-2 hover:bg-tint transition-colors"
               >
@@ -761,7 +798,7 @@ export default function AdminCasesPage() {
             </div>
             <p className="text-[13px] text-sutra-ink-3 mb-4">#{editFor.id} · {editFor.case_title}</p>
             <p className="mb-4 text-[12px] font-medium text-red-700 bg-red-50 border border-red-100 rounded-lg px-3 py-2">
-              Want to edit it in detail? Impersonate the admin account in the Users page.
+              Want to edit it in detail? Impersonate the assigned mediator in the Users page.
             </p>
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
@@ -769,9 +806,15 @@ export default function AdminCasesPage() {
                 <input
                   type="text"
                   value={editTitle}
-                  onChange={(e) => setEditTitle(e.target.value)}
-                  className="w-full h-11 rounded-lg border border-sutra-line bg-white px-3.5 text-[14px] text-sutra-ink outline-none focus:border-navy"
+                  onChange={(e) => {
+                    setEditTitle(e.target.value);
+                    if (editErrors.case_title) setEditErrors((p) => ({ ...p, case_title: "" }));
+                  }}
+                  className={`w-full h-11 rounded-lg border bg-white px-3.5 text-[14px] text-sutra-ink outline-none ${
+                    editErrors.case_title ? "border-red-500 focus:border-red-600" : "border-sutra-line focus:border-navy"
+                  }`}
                 />
+                {editErrors.case_title && <p className="mt-1 text-[12px] text-red-600">{editErrors.case_title}</p>}
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-[13px] font-semibold text-sutra-ink-2 mb-1.5">Description</label>
@@ -800,24 +843,24 @@ export default function AdminCasesPage() {
                   value={editOfficer}
                   onChange={setEditOfficer}
                   options={userOpts(officers)}
-                  placeholder="Search officer..."
+                  placeholder="Search mediator..."
                   emptyHint="No practitioner accounts yet — create one in Users first"
                 />
                 <p className="text-[12px] text-sutra-ink-3 mt-1.5">
-                  Reassigning moves the case to the new officer&apos;s list — the
-                  previous officer loses access to it.
+                  Reassigning moves the case to the new mediator&apos;s list, and the
+                  previous mediator loses access to it.
                 </p>
               </div>
             </div>
             <div className="flex gap-3 mt-5">
-              <button
+              <button type="button"
                 onClick={handleEdit}
                 disabled={editing}
                 className="inline-flex items-center bg-navy text-white rounded-xl text-[14px] font-semibold px-5 h-11 hover:bg-navy-dark transition-colors disabled:opacity-50"
               >
                 {editing ? "Saving..." : "Save Changes"}
               </button>
-              <button
+              <button type="button"
                 onClick={() => setEditFor(null)}
                 className="inline-flex items-center rounded-xl border border-sutra-line bg-white px-5 h-11 text-[14px] font-semibold text-sutra-ink-2 hover:bg-tint transition-colors"
               >
@@ -835,7 +878,7 @@ export default function AdminCasesPage() {
             <h3 className="text-[15px] font-bold text-sutra-ink mb-1">Edit Court Case</h3>
             <p className="text-[13px] text-sutra-ink-3 mb-4">#{courtEditFor.id} · {courtEditFor.title}</p>
             <p className="mb-4 text-[12px] font-medium text-red-700 bg-red-50 border border-red-100 rounded-lg px-3 py-2">
-              Want to edit it in detail? Impersonate the admin account in the Users page.
+              Want to edit it in detail? Impersonate the assigned mediator in the Users page.
             </p>
             <div className="space-y-4">
               <div>
@@ -866,14 +909,14 @@ export default function AdminCasesPage() {
               />
             </div>
             <div className="flex gap-3 mt-5">
-              <button
+              <button type="button"
                 onClick={handleCourtEdit}
                 disabled={courtEditing}
                 className="inline-flex items-center bg-navy text-white rounded-xl text-[14px] font-semibold px-5 h-11 hover:bg-navy-dark transition-colors disabled:opacity-50"
               >
                 {courtEditing ? "Saving..." : "Save Changes"}
               </button>
-              <button
+              <button type="button"
                 onClick={() => setCourtEditFor(null)}
                 className="inline-flex items-center rounded-xl border border-sutra-line bg-white px-5 h-11 text-[14px] font-semibold text-sutra-ink-2 hover:bg-tint transition-colors"
               >

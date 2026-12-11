@@ -4,7 +4,8 @@ import { useState, useEffect, useRef } from "react";
 import TopBar from "@/components/TopBar";
 import AppSidebar from "@/components/AppSidebar";
 import CustomPdfViewer from "@/components/CustomPdfViewer";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import { useAuth } from "@/lib/auth-context";
 import Link from "next/link";
 import { mediation, type MediationSession } from "@/lib/api";
 // Mirror of the backend's upload caps (tvsbackend/src/config/uploadLimits.config.ts).
@@ -53,9 +54,20 @@ const NAV: { key: Tab; label: string; Icon: typeof I.Home; desc: string }[] = [
   { key: "timeline", label: "Timeline", Icon: I.Clock, desc: "Session milestones" },
 ];
 
+const ALLOWED_MEDIATION_ROLES = new Set(["legal_practitioner", "admin", "owner"]);
+
 export default function MediationSessionPage() {
   const params = useParams();
+  const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const sessionId = Number(params.id);
+  const canAccess = !!user && ALLOWED_MEDIATION_ROLES.has(user.role);
+
+  useEffect(() => {
+    if (!authLoading && user && !canAccess) {
+      router.replace(user.role === "judiciary" ? "/cases" : "/workspace");
+    }
+  }, [authLoading, user, canAccess, router]);
   const [session, setSession] = useState<MediationSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<Tab>("overview");
@@ -121,7 +133,11 @@ export default function MediationSessionPage() {
     return () => document.removeEventListener("fullscreenchange", handler);
   }, []);
 
-  useEffect(() => { if (sessionId) mediation.get(sessionId).then(r => setSession(r.data)).catch(() => {}).finally(() => setLoading(false)); }, [sessionId]);
+  useEffect(() => {
+    if (sessionId && canAccess) {
+      mediation.get(sessionId).then(r => setSession(r.data)).catch(() => {}).finally(() => setLoading(false));
+    }
+  }, [sessionId, canAccess]);
   useEffect(() => { chatEnd.current?.scrollIntoView({ behavior: "smooth" }); }, [chatMessages, chatLoading]);
 
   // Any toast auto-dismisses after a few seconds (bug #1562) — covers the
@@ -201,11 +217,15 @@ export default function MediationSessionPage() {
     if (unsupported.length > 0) {
       showToast(`${unsupported.length} unsupported file(s) ignored: only PDF and image files are accepted.`, "error");
     }
+    const emptyFiles = valid.filter(f => f.size === 0);
+    if (emptyFiles.length > 0) {
+      showToast(`${emptyFiles.length} empty (0 KB) file(s) ignored: please upload valid non-empty documents.`, "error");
+    }
     const oversized = valid.filter(f => f.size > MAX_FILE_SIZE_MB * 1024 * 1024);
     if (oversized.length > 0) {
       showToast(`${oversized.length} file(s) ignored: max file size is ${MAX_FILE_SIZE_MB} MB.`, "error");
     }
-    const acceptable = valid.filter(f => f.size <= MAX_FILE_SIZE_MB * 1024 * 1024);
+    const acceptable = valid.filter(f => f.size > 0 && f.size <= MAX_FILE_SIZE_MB * 1024 * 1024);
     if (acceptable.length === 0) return;
     // Keep the queued count within the session quota (already-stored docs + queue).
     const storedCount = session?.documents?.length ?? 0;
@@ -265,6 +285,8 @@ export default function MediationSessionPage() {
       showToast(errCount === pending.length ? "Upload failed. Please retry." : `Uploaded ${okCount}, ${errCount} failed.`, "error");
     }
   };
+
+  if (authLoading || !user || !canAccess) return null;
 
   if (loading) return <div className="min-h-dvh"><TopBar /><main id="main-content" tabIndex={-1} className="max-w-[1100px] mx-auto px-4 sm:px-6 py-6 sm:py-8"><div className="space-y-4"><div className="h-5 w-32 bg-sutra-line-2 rounded animate-pulse" /><div className="h-8 w-64 bg-sutra-line-2 rounded animate-pulse" /><div className="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-5"><div className="h-[300px] bg-white border border-sutra-line rounded-2xl animate-pulse" /><div className="h-[300px] bg-white border border-sutra-line rounded-2xl animate-pulse" /></div></div></main></div>;
 

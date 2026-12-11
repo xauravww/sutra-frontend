@@ -301,7 +301,7 @@ export default function AdminSupportDetailPage({ params }: { params: Promise<{ i
               placeholder="Type a reply as support staff... (Enter to send)"
               className="flex-1 rounded-lg border border-sutra-line bg-white px-3.5 py-2.5 text-[14px] text-sutra-ink outline-none focus:border-navy resize-none"
             />
-            <button
+            <button type="button"
               onClick={send}
               disabled={sending || !message.trim()}
               className="inline-flex items-center gap-1.5 bg-navy text-white rounded-lg text-[14px] font-semibold px-5 h-11 hover:bg-navy-dark transition-colors disabled:opacity-50"
@@ -434,7 +434,7 @@ export default function AdminSupportDetailPage({ params }: { params: Promise<{ i
                       )}
                     </div>
                     {ticket.assigned_to && (
-                      <button
+                      <button type="button"
                         onClick={() => assign(null)}
                         className="h-10 px-3 rounded-lg border border-sutra-line bg-white text-[12.5px] font-semibold text-sutra-ink-2 hover:bg-red-50 hover:text-red-700 hover:border-red-300 transition-colors"
                         title="Unassign"

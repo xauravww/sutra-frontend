@@ -117,6 +117,39 @@ export function isAbortError(err: unknown): boolean {
   return err instanceof ApiError && err.aborted;
 }
 
+/** Extract field-level validation errors from an ApiError response body (`errors[]`). */
+export function parseApiFieldErrors(err: unknown): {
+  message: string;
+  fields: Record<string, string>;
+} {
+  if (err instanceof ApiError && err.body && typeof err.body === "object") {
+    const body = err.body as {
+      message?: string;
+      errors?: Array<{ field?: string; message?: string }>;
+    };
+    const fields: Record<string, string> = {};
+    if (Array.isArray(body.errors)) {
+      for (const e of body.errors) {
+        if (e?.field && e?.message && !fields[e.field]) {
+          fields[e.field] = e.message;
+        }
+      }
+    }
+    const firstFieldMsg = Object.values(fields)[0];
+    return {
+      message:
+        firstFieldMsg && body.message?.toLowerCase().includes("validation failed")
+          ? firstFieldMsg
+          : body.message || err.message,
+      fields,
+    };
+  }
+  return {
+    message: err instanceof Error ? err.message : "Something went wrong",
+    fields: {},
+  };
+}
+
 /**
  * Auto-logout on 401: clear stored auth state and redirect to login.
  * Avoids redirect loops by checking we're on the client and not already
@@ -1083,6 +1116,7 @@ export interface UserProfile {
 export interface UpdateProfilePayload {
   first_name?: string;
   last_name?: string;
+  phone?: string;
   employee_id?: string;
   cadre_service?: string;
   designation_rank?: string;

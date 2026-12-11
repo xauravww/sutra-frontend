@@ -39,7 +39,12 @@ export default function ProfilePage() {
       const prof = (p.profile ?? p) as Record<string, string | undefined>;
       setFirstName(prof.first_name || "");
       setLastName(prof.last_name || "");
-      setPhone((p as { phone?: string }).phone || prof.phone || "");
+      setPhone(
+        (p as { phone?: string; whatsapp_number?: string }).phone ||
+          (p as { whatsapp_number?: string }).whatsapp_number ||
+          prof.phone ||
+          ""
+      );
       setEmployeeId(prof.employee_id || "");
       setCadreService(prof.cadre_service || "");
       setDesignation(prof.designation_rank || "");
@@ -60,14 +65,20 @@ export default function ProfilePage() {
   }, [fetchProfile]);
 
   const handleSave = async () => {
-    setSaving(true);
     setError("");
     setSuccess("");
+    const localDigits = phone.replace(/^\+\d+\s*/, "").replace(/\D/g, "");
+    const totalDigits = phone.replace(/\D/g, "");
+    if (localDigits.length > 0 && (localDigits.length < 10 || totalDigits.length > 15)) {
+      setError("Please enter a valid mobile number (10 to 15 digits).");
+      return;
+    }
+    setSaving(true);
     try {
       await user.updateProfile({
         first_name: firstName || undefined,
         last_name: lastName || undefined,
-        ...(phone ? { phone } : {}),
+        phone: localDigits.length > 0 ? phone.trim() : "",
         employee_id: employeeId || undefined,
         cadre_service: cadreService || undefined,
         designation_rank: designation || undefined,
@@ -202,8 +213,8 @@ export default function ProfilePage() {
                   className="min-w-0 flex-1 h-11 rounded-lg border border-sutra-line bg-white px-3.5 text-[15px] text-sutra-ink outline-none focus:border-navy"
                 />
               </div>
-              {phone.trim() && !/^\d{7,15}$/.test(phone.replace(/^\+\d+\s*/, "")) && (
-                <p className="mt-1 text-[12px] text-red-600">Enter 7–15 digits (numbers only)</p>
+              {phone.trim() && !/^\d{10,15}$/.test(phone.replace(/^\+\d+\s*/, "")) && (
+                <p className="mt-1 text-[12px] text-red-600">Enter 10 to 15 digits (numbers only)</p>
               )}
             </div>
           </div>

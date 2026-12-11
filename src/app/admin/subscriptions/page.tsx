@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { X } from "lucide-react";
 import Link from "next/link";
-import { admin, type AdminSubscription, type AdminPlan, type AdminUser } from "@/lib/api";
+import { admin, parseApiFieldErrors, type AdminSubscription, type AdminPlan, type AdminUser } from "@/lib/api";
 import { useNotify } from "@/components/ui/Notify";
 import {
   PageHeader,
@@ -50,6 +50,7 @@ export default function AdminSubscriptionsPage() {
   const [editing, setEditing] = useState<AdminSubscription | null>(null);
   const [form, setForm] = useState({ user_id: "", plan_id: "", status: "active", start_date: "", end_date: "" });
   const [saving, setSaving] = useState(false);
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   // User picker — accepts a pasted numeric id or a debounced email/name search.
   const [userQuery, setUserQuery] = useState("");
@@ -249,10 +250,19 @@ export default function AdminSubscriptionsPage() {
 
   const closeModal = () => {
     setModalOpen(false);
+    setFormErrors({});
     resetPickers();
   };
 
   const handleSave = async () => {
+    const errs: Record<string, string> = {};
+    if (!form.user_id || Number(form.user_id) <= 0) errs.user_id = "Please select a user";
+    if (!form.plan_id || Number(form.plan_id) <= 0) errs.plan_id = "Please select a plan";
+    if (Object.keys(errs).length > 0) {
+      setFormErrors(errs);
+      return;
+    }
+    setFormErrors({});
     const payload = {
       user_id: Number(form.user_id),
       plan_id: Number(form.plan_id),
@@ -272,7 +282,9 @@ export default function AdminSubscriptionsPage() {
       closeModal();
       fetchSubs();
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Save failed", "error");
+      const parsed = parseApiFieldErrors(e);
+      setFormErrors(parsed.fields);
+      toast(parsed.message || "Save failed", "error");
     } finally {
       setSaving(false);
     }
@@ -310,7 +322,7 @@ export default function AdminSubscriptionsPage() {
         title="Subscriptions"
         subtitle={`${total.toLocaleString()} total subscriptions`}
         actions={
-          <button
+          <button type="button"
             onClick={openCreate}
             className="inline-flex items-center gap-1.5 bg-navy text-white rounded-xl text-[14px] font-semibold px-4 py-2.5 hover:bg-navy-dark transition-colors"
           >
@@ -392,19 +404,19 @@ export default function AdminSubscriptionsPage() {
                   </div>
                 </div>
                 <div className="flex items-center justify-end gap-2 pt-2 border-t border-sutra-line-2">
-                  <button
+                  <button type="button"
                     onClick={() => handleResend(s)}
                     className="h-8 px-2.5 rounded-lg border border-sutra-line bg-white text-[12px] font-semibold text-sutra-ink-2 hover:bg-tint transition-colors"
                   >
                     Remind
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => openEdit(s)}
                     className="h-8 px-2.5 rounded-lg border border-sutra-line bg-white text-[12px] font-semibold text-sutra-ink-2 hover:bg-tint transition-colors"
                   >
                     Edit
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => handleDelete(s)}
                     className="h-8 px-2.5 rounded-lg border border-sutra-line bg-white text-[12px] font-semibold text-sutra-ink-2 hover:bg-red-50 hover:text-red-700 hover:border-red-300 transition-colors"
                   >
@@ -448,20 +460,20 @@ export default function AdminSubscriptionsPage() {
                   </td>
                   <td className="px-4 py-3.5">
                     <div className="flex items-center justify-end gap-2">
-                      <button
+                      <button type="button"
                         onClick={() => handleResend(s)}
                         className="h-8 px-3 rounded-lg border border-sutra-line bg-white text-[12px] font-semibold text-sutra-ink-2 hover:bg-tint transition-colors"
                         title="Resend reminder email"
                       >
                         Remind
                       </button>
-                      <button
+                      <button type="button"
                         onClick={() => openEdit(s)}
                         className="h-8 px-3 rounded-lg border border-sutra-line bg-white text-[12px] font-semibold text-sutra-ink-2 hover:bg-tint transition-colors"
                       >
                         Edit
                       </button>
-                      <button
+                      <button type="button"
                         onClick={() => handleDelete(s)}
                         className="h-8 px-3 rounded-lg border border-sutra-line bg-white text-[12px] font-semibold text-sutra-ink-2 hover:bg-red-50 hover:text-red-700 hover:border-red-300 transition-colors"
                       >
@@ -547,6 +559,7 @@ export default function AdminSubscriptionsPage() {
                       ? `Using user id #${userQuery.trim()}`
                       : "Type an email to search, or paste a numeric user id."}
                 </p>
+                {formErrors.user_id && <p className="mt-1 text-[12px] text-red-600">{formErrors.user_id}</p>}
               </div>
               <div>
                 <label className="block text-[13px] font-semibold text-sutra-ink-2 mb-1.5">Plan *</label>
@@ -591,6 +604,7 @@ export default function AdminSubscriptionsPage() {
                 <p className="text-[11.5px] text-sutra-ink-3 mt-1">
                   {planPicked ? `Selected ${planPicked.name}` : "Search and pick a plan."}
                 </p>
+                {formErrors.plan_id && <p className="mt-1 text-[12px] text-red-600">{formErrors.plan_id}</p>}
               </div>
               <div>
                 <label className="block text-[13px] font-semibold text-sutra-ink-2 mb-1.5">Status</label>
@@ -626,14 +640,14 @@ export default function AdminSubscriptionsPage() {
               </div>
             </div>
             <div className="flex gap-3 mt-5">
-              <button
+              <button type="button"
                 onClick={handleSave}
                 disabled={saving || !form.user_id || !form.plan_id}
                 className="inline-flex items-center bg-navy text-white rounded-xl text-[14px] font-semibold px-5 h-11 hover:bg-navy-dark transition-colors disabled:opacity-50"
               >
                 {saving ? "Saving..." : editing ? "Update" : "Create"}
               </button>
-              <button
+              <button type="button"
                 onClick={closeModal}
                 className="inline-flex items-center rounded-xl border border-sutra-line bg-white px-5 h-11 text-[14px] font-semibold text-sutra-ink-2 hover:bg-tint transition-colors"
               >

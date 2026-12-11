@@ -5,7 +5,7 @@ import Link from "next/link";
 import LandingNav from "@/components/LandingNav";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3015";
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_RE = /^[^\s@]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
 export default function ContactPage() {
   const [name, setName] = useState("");
@@ -45,6 +45,15 @@ export default function ContactPage() {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
+        if (Array.isArray(data?.errors)) {
+          const next: { name?: string; email?: string; message?: string } = {};
+          for (const errItem of data.errors) {
+            if (errItem?.field && errItem?.message && (errItem.field === "name" || errItem.field === "email" || errItem.field === "message")) {
+              next[errItem.field as "name" | "email" | "message"] = errItem.message;
+            }
+          }
+          if (Object.keys(next).length > 0) setFieldErrors(next);
+        }
         throw new Error(data?.message || "Failed to send message");
       }
       setSent(true);

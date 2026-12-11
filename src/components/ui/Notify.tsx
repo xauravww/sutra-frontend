@@ -15,6 +15,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useRef,
   useState,
   type ReactNode,
@@ -80,6 +81,15 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
     resolverRef.current = null;
   }, []);
 
+  useEffect(() => {
+    if (!confirmState.open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeConfirm(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [confirmState.open, closeConfirm]);
+
   return (
     <NotifyContext.Provider value={{ toast, confirm }}>
       {children}
@@ -119,19 +129,29 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
             className="absolute inset-0 bg-black/40 backdrop-blur-[2px] animate-in"
             onClick={() => closeConfirm(false)}
           />
-          <div className="relative bg-white rounded-2xl shadow-xl border border-sutra-line w-full max-w-md p-6 animate-in">
+          <div className="relative bg-white rounded-2xl shadow-xl border border-sutra-line w-full max-w-md p-6 animate-in" role="dialog" aria-modal="true">
+            <button
+              type="button"
+              onClick={() => closeConfirm(false)}
+              aria-label="Close dialog"
+              className="absolute top-3.5 right-3.5 w-8 h-8 rounded-lg text-sutra-ink-3 hover:text-sutra-ink hover:bg-tint grid place-items-center transition-colors cursor-pointer"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="w-4 h-4"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>
+            </button>
             {confirmState.title && (
-              <h3 className="text-[17px] font-bold text-sutra-ink mb-1.5">{confirmState.title}</h3>
+              <h3 className="text-[17px] font-bold text-sutra-ink mb-1.5 pr-8">{confirmState.title}</h3>
             )}
             <p className="text-[14px] text-sutra-ink-2 leading-relaxed">{confirmState.message}</p>
             <div className="flex justify-end gap-2.5 mt-6">
               <button
+                type="button"
                 onClick={() => closeConfirm(false)}
                 className="px-4 py-2 rounded-lg text-[13px] font-semibold text-sutra-ink border border-sutra-line hover:bg-tint transition-colors cursor-pointer"
               >
                 {confirmState.cancelLabel || "Cancel"}
               </button>
               <button
+                type="button"
                 onClick={() => closeConfirm(true)}
                 className={`px-4 py-2 rounded-lg text-[13px] font-semibold text-white transition-colors cursor-pointer ${
                   confirmState.tone === "danger"

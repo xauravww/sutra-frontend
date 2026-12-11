@@ -8,7 +8,7 @@ import Button from "@/components/ui/Button";
 import { useLoginForm } from "@/hooks/useLoginForm";
 
 export default function LoginPage() {
-  const { email, setEmail, password, setPassword, error, loading, submit } =
+  const { email, setEmail, password, setPassword, error, fieldErrors, setFieldErrors, loading, submit } =
     useLoginForm();
 
   return (
@@ -27,6 +27,7 @@ export default function LoginPage() {
             preventDefaults for the normal hydrated path. */}
         <form
           method="post"
+          noValidate
           onSubmit={submit}
           className="w-full max-w-[380px] rounded-xl border border-sutra-line bg-white p-5 sm:p-7"
         >
@@ -42,12 +43,18 @@ export default function LoginPage() {
               type="email"
               autoComplete="username"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: "" }));
+              }}
+              error={
+                fieldErrors.email ||
+                (email && !/^[^\s@]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email.trim())
+                  ? "Enter a valid email address"
+                  : undefined)
+              }
               required
             />
-            {email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && (
-              <p className="mt-1 text-[12px] text-red-600">Enter a valid email address</p>
-            )}
           </div>
 
           <PasswordInput
@@ -55,9 +62,15 @@ export default function LoginPage() {
             name="password"
             autoComplete="current-password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: "" }));
+            }}
             required
           />
+          {fieldErrors.password && (
+            <p className="mt-1 text-[12px] font-medium text-red-600">{fieldErrors.password}</p>
+          )}
 
           <div className="mt-2 text-right">
             <Link

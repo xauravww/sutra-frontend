@@ -305,7 +305,7 @@ export default function AdminRateLimitsPage() {
               <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} className="accent-[#1E3A8A] w-3.5 h-3.5" />
               Auto-refresh
             </label>
-            <button
+            <button type="button"
               onClick={() => loadOverview()}
               disabled={refreshing}
               className="inline-flex items-center gap-1.5 h-[38px] px-4 rounded-xl border border-sutra-line bg-white text-[13px] font-semibold text-sutra-ink hover:border-focus transition-colors disabled:opacity-60"
@@ -317,7 +317,7 @@ export default function AdminRateLimitsPage() {
               {refreshing ? "Refreshing…" : "Refresh"}
             </button>
             {isOwner && (
-              <button
+              <button type="button"
                 onClick={resetAll}
                 className="inline-flex items-center gap-1.5 h-[38px] px-4 rounded-xl bg-red-700 text-white text-[13px] font-semibold hover:bg-red-800 transition-colors"
               >
@@ -435,7 +435,7 @@ export default function AdminRateLimitsPage() {
                           </Td>
                           <Td>
                             {isOwner ? (
-                              <button
+                              <button type="button"
                                 onClick={() => togglePolicy(p)}
                                 disabled={saving}
                                 className={`inline-flex items-center gap-1.5 text-[11.5px] font-semibold px-2.5 h-7 rounded-lg border transition-colors disabled:opacity-60 ${
@@ -459,14 +459,14 @@ export default function AdminRateLimitsPage() {
                             <div className="flex items-center justify-end gap-1.5 flex-wrap">
                               {editing && isOwner ? (
                                 <>
-                                  <button
+                                  <button type="button"
                                     onClick={() => savePolicy(p)}
                                     disabled={saving}
                                     className="inline-flex items-center h-7 px-2.5 rounded-lg bg-navy text-white text-[11.5px] font-semibold hover:opacity-90 transition-opacity disabled:opacity-60"
                                   >
                                     {saving ? "Saving…" : "Save"}
                                   </button>
-                                  <button
+                                  <button type="button"
                                     onClick={cancelEdit}
                                     className="inline-flex items-center h-7 px-2.5 rounded-lg border border-sutra-line text-[11.5px] font-semibold text-sutra-ink-2 hover:bg-sutra-bg transition-colors"
                                   >
@@ -475,7 +475,7 @@ export default function AdminRateLimitsPage() {
                                 </>
                               ) : (
                                 isOwner && (
-                                  <button
+                                  <button type="button"
                                     onClick={() => startEdit(p)}
                                     className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg border border-sutra-line text-[11.5px] font-semibold text-sutra-ink-2 hover:border-focus hover:text-sutra-ink transition-colors"
                                   >
@@ -484,7 +484,7 @@ export default function AdminRateLimitsPage() {
                                   </button>
                                 )
                               )}
-                              <button
+                              <button type="button"
                                 onClick={() => resetPolicy(p)}
                                 title="Reset this policy's live counters"
                                 className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg border border-sutra-line text-[11.5px] font-semibold text-sutra-ink-2 hover:border-red-200 hover:text-red-600 transition-colors"
@@ -492,7 +492,7 @@ export default function AdminRateLimitsPage() {
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-3 h-3"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>
                                 Reset
                               </button>
-                              <button
+                              <button type="button"
                                 onClick={() => toggleClients(p.code)}
                                 className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-[11.5px] font-semibold transition-colors ${
                                   expanded === p.code ? "bg-tint text-navy" : "border border-sutra-line text-sutra-ink-2 hover:border-focus hover:text-sutra-ink"
@@ -541,7 +541,7 @@ export default function AdminRateLimitsPage() {
                                           <Td className="text-sutra-ink-2 text-[13px]">{c.resetInSeconds != null ? `${c.resetInSeconds}s` : "—"}</Td>
                                           <Td className="text-right">
                                             {isOwner && (
-                                              <button
+                                              <button type="button"
                                                 onClick={() => resetClient(c)}
                                                 className="text-[11.5px] font-semibold text-red-600 hover:text-red-700 hover:underline"
                                               >
@@ -574,7 +574,7 @@ export default function AdminRateLimitsPage() {
               <div className="flex-1">
                 <SearchInput value={email} onChange={setEmail} placeholder="user@example.com" />
               </div>
-              <button
+              <button type="button"
                 onClick={lookupUser}
                 disabled={userLoading || !email.trim()}
                 className="inline-flex items-center h-[42px] px-4 rounded-xl bg-navy text-white text-[13px] font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
@@ -619,7 +619,7 @@ export default function AdminRateLimitsPage() {
                   </div>
                 )}
                 {isOwner && (
-                  <button
+                  <button type="button"
                     onClick={resetUser}
                     className="mt-4 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-red-200 text-red-700 text-[12.5px] font-semibold hover:bg-red-50 transition-colors"
                   >

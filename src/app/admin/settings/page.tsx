@@ -133,7 +133,7 @@ export default function AdminSettingsPage() {
                 </p>
               </div>
               <div className="flex rounded-xl border border-sutra-line bg-white overflow-hidden flex-none">
-                <button
+                <button type="button"
                   onClick={() => applyDeleteMode("soft")}
                   disabled={saving}
                   className={`px-5 py-2.5 text-[13.5px] font-semibold transition-colors disabled:opacity-50 ${
@@ -142,7 +142,7 @@ export default function AdminSettingsPage() {
                 >
                   Soft Delete
                 </button>
-                <button
+                <button type="button"
                   onClick={() => applyDeleteMode("hard")}
                   disabled={saving}
                   className={`px-5 py-2.5 text-[13.5px] font-semibold transition-colors disabled:opacity-50 ${
@@ -171,7 +171,7 @@ export default function AdminSettingsPage() {
                   ["owner", "Owner only", "Only you see unassigned tickets."],
                 ] as const
               ).map(([val, label, desc]) => (
-                <button
+                <button type="button"
                   key={val}
                   onClick={() => applyHelpDesk({ "helpdesk.unassigned_visibility": val })}
                   disabled={saving}
@@ -194,7 +194,7 @@ export default function AdminSettingsPage() {
                   {admins.map((a) => {
                     const on = trustedIds.includes(a.id);
                     return (
-                      <button
+                      <button type="button"
                         key={a.id}
                         onClick={() => {
                           const nextIds = on
@@ -241,7 +241,7 @@ export default function AdminSettingsPage() {
                   className={inputCls}
                 />
               </div>
-              <button
+              <button type="button"
                 onClick={saveSessionTimeout}
                 disabled={saving}
                 className="inline-flex items-center bg-navy text-white rounded-xl text-[14px] font-semibold px-5 h-11 hover:bg-navy-dark transition-colors disabled:opacity-50"

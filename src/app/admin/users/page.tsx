@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
-import { admin, type AdminUser } from "@/lib/api";
+import { admin, parseApiFieldErrors, type AdminUser } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useNotify } from "@/components/ui/Notify";
 import {
@@ -71,6 +71,7 @@ export default function AdminUsersPage() {
   const [newEmail, setNewEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [newRole, setNewRole] = useState("legal_practitioner");
+  const [createErrors, setCreateErrors] = useState<Record<string, string>>({});
   const [creating, setCreating] = useState(false);
 
   const fetchUsers = useCallback(() => {
@@ -167,7 +168,15 @@ export default function AdminUsersPage() {
   };
 
   const handleCreate = async () => {
-    if (!newEmail.trim() || !newPassword) return;
+    const nextErrs: Record<string, string> = {};
+    if (!newEmail.trim()) nextErrs.email = "Email is required";
+    if (!newPassword) nextErrs.password = "Password is required";
+    else if (newPassword.length < 8) nextErrs.password = "Password must be at least 8 characters";
+    if (Object.keys(nextErrs).length > 0) {
+      setCreateErrors(nextErrs);
+      return;
+    }
+    setCreateErrors({});
     if (!isOwner && (newRole === "admin" || newRole === "owner")) {
       toast("Only the owner can create admin/owner accounts", "error");
       return;
@@ -180,10 +189,13 @@ export default function AdminUsersPage() {
       setNewEmail("");
       setNewPassword("");
       setNewRole("legal_practitioner");
+      setCreateErrors({});
       setPage(1);
       fetchUsers();
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Failed to create user", "error");
+      const parsed = parseApiFieldErrors(e);
+      setCreateErrors(parsed.fields);
+      toast(parsed.message || "Failed to create user", "error");
     } finally {
       setCreating(false);
     }
@@ -195,7 +207,7 @@ export default function AdminUsersPage() {
         title="Users"
         subtitle={`${total.toLocaleString()} total ${total === 1 ? "user" : "users"}`}
         actions={
-          <button
+          <button type="button"
             onClick={() => setShowCreate(true)}
             className="inline-flex items-center gap-1.5 bg-navy text-white rounded-xl text-[14px] font-semibold px-4 py-2.5 hover:bg-navy-dark transition-colors"
           >
@@ -216,20 +228,32 @@ export default function AdminUsersPage() {
               <input
                 type="email"
                 value={newEmail}
-                onChange={(e) => setNewEmail(e.target.value)}
+                onChange={(e) => {
+                  setNewEmail(e.target.value);
+                  if (createErrors.email) setCreateErrors((p) => ({ ...p, email: "" }));
+                }}
                 placeholder="user@example.com"
-                className="w-full h-11 rounded-lg border border-sutra-line bg-white px-3.5 text-[14px] text-sutra-ink outline-none focus:border-navy"
+                className={`w-full h-11 rounded-lg border bg-white px-3.5 text-[14px] text-sutra-ink outline-none ${
+                  createErrors.email ? "border-red-500 focus:border-red-600" : "border-sutra-line focus:border-navy"
+                }`}
               />
+              {createErrors.email && <p className="mt-1 text-[12px] text-red-600">{createErrors.email}</p>}
             </div>
             <div>
               <label className="block text-[13px] font-semibold text-sutra-ink-2 mb-1.5">Password *</label>
               <input
                 type="password"
                 value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
+                onChange={(e) => {
+                  setNewPassword(e.target.value);
+                  if (createErrors.password) setCreateErrors((p) => ({ ...p, password: "" }));
+                }}
                 placeholder="Set initial password"
-                className="w-full h-11 rounded-lg border border-sutra-line bg-white px-3.5 text-[14px] text-sutra-ink outline-none focus:border-navy"
+                className={`w-full h-11 rounded-lg border bg-white px-3.5 text-[14px] text-sutra-ink outline-none ${
+                  createErrors.password ? "border-red-500 focus:border-red-600" : "border-sutra-line focus:border-navy"
+                }`}
               />
+              {createErrors.password && <p className="mt-1 text-[12px] text-red-600">{createErrors.password}</p>}
             </div>
             <div>
               <label className="block text-[13px] font-semibold text-sutra-ink-2 mb-1.5">Role *</label>
@@ -245,14 +269,14 @@ export default function AdminUsersPage() {
             </div>
           </div>
           <div className="flex gap-3">
-            <button
+            <button type="button"
               onClick={handleCreate}
               disabled={creating}
               className="inline-flex items-center bg-navy text-white rounded-xl text-[14px] font-semibold px-5 h-11 hover:bg-navy-dark transition-colors disabled:opacity-50"
             >
               {creating ? "Creating..." : "Create User"}
             </button>
-            <button
+            <button type="button"
               onClick={() => setShowCreate(false)}
               className="inline-flex items-center rounded-xl border border-sutra-line bg-white px-5 h-11 text-[14px] font-semibold text-sutra-ink-2 hover:bg-tint transition-colors"
             >
@@ -333,7 +357,7 @@ export default function AdminUsersPage() {
                   </span>
                   <div className="flex items-center gap-2">
                     {me && u.id !== me.id && canManage(u.role) && (
-                      <button
+                      <button type="button"
                         onClick={() => impersonate(u)}
                         disabled={busyId === u.id}
                         className="h-8 px-2.5 rounded-lg text-[12px] font-semibold border border-amber-dot/50 bg-amber-bg text-amber-ink hover:brightness-95 transition-colors disabled:opacity-50"
@@ -342,7 +366,7 @@ export default function AdminUsersPage() {
                       </button>
                     )}
                     {me && u.id !== me.id && canManage(u.role) && (
-                      <button
+                      <button type="button"
                         onClick={() => toggleStatus(u)}
                         disabled={busyId === u.id}
                         className={`h-8 px-2.5 rounded-lg text-[12px] font-semibold border transition-colors disabled:opacity-50 ${
@@ -426,7 +450,7 @@ export default function AdminUsersPage() {
                   <td className="px-4 py-3.5">
                     <div className="flex items-center justify-end gap-2">
                       {me && u.id !== me.id && canManage(u.role) && (
-                        <button
+                        <button type="button"
                           onClick={() => impersonate(u)}
                           disabled={busyId === u.id}
                           title="Sign in as this user (logged)"
@@ -436,7 +460,7 @@ export default function AdminUsersPage() {
                         </button>
                       )}
                       {canManage(u.role) && (
-                        <button
+                        <button type="button"
                           onClick={() => toggleStatus(u)}
                           disabled={busyId === u.id}
                           className={`h-8 px-3 rounded-lg text-[12px] font-semibold border transition-colors disabled:opacity-50 ${

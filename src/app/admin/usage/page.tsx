@@ -523,14 +523,14 @@ export default function AdminAiUsagePage() {
                                   placeholder="Unlimited"
                                   className="w-24 h-8 rounded-lg border border-sutra-line bg-white px-2 text-[13px] text-sutra-ink outline-none focus:border-navy"
                                 />
-                                <button
+                                <button type="button"
                                   onClick={() => saveBudget(row.user_id)}
                                   disabled={savingBudget}
                                   className="h-8 px-2.5 rounded-lg bg-navy text-white text-[12px] font-semibold disabled:opacity-50"
                                 >
                                   Save
                                 </button>
-                                <button
+                                <button type="button"
                                   onClick={cancelEditBudget}
                                   className="h-8 px-2.5 rounded-lg border border-sutra-line text-[12px] font-semibold text-sutra-ink-2 hover:bg-sutra-bg"
                                 >
@@ -563,14 +563,14 @@ export default function AdminAiUsagePage() {
                             <Td className="text-right">
                               {isEditing ? null : (
                                 <div className="inline-flex gap-1.5">
-                                  <button
+                                  <button type="button"
                                     onClick={() => startEditBudget(row)}
                                     className="h-8 px-3 rounded-lg border border-navy bg-white text-navy text-[12px] font-bold hover:bg-navy hover:text-white transition-colors"
                                   >
                                     {row.budget.override_monthly_limit_usd != null ? "Edit" : "Set"}
                                   </button>
                                   {row.budget.override_monthly_limit_usd != null && (
-                                    <button
+                                    <button type="button"
                                       onClick={() => clearBudget(row)}
                                       title="Remove override — fall back to default / plan"
                                       className="h-8 px-3 rounded-lg border border-sutra-line text-[12px] font-semibold text-sutra-ink-3 hover:bg-red-50 hover:text-red-700 hover:border-red-200"
@@ -663,7 +663,7 @@ export default function AdminAiUsagePage() {
                   </p>
                 </div>
                 {!cfgEditing && (
-                  <button
+                  <button type="button"
                     onClick={openConfigEditor}
                     className="h-9 px-4 rounded-lg border border-navy bg-white text-navy text-[13px] font-bold hover:bg-navy hover:text-white transition-colors"
                   >
@@ -732,7 +732,7 @@ export default function AdminAiUsagePage() {
                             placeholder="0.00"
                             className="w-full h-10 rounded-lg border border-sutra-line bg-white px-3 text-[13px] text-sutra-ink outline-none focus:border-navy"
                           />
-                          <button
+                          <button type="button"
                             key={`${row.key}-del`}
                             onClick={() => removePriceRow(row.key)}
                             title="Remove model"
@@ -747,7 +747,7 @@ export default function AdminAiUsagePage() {
                         </Fragment>
                       ))}
                     </div>
-                    <button
+                    <button type="button"
                       onClick={addPriceRow}
                       className="mt-2 inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-dashed border-sutra-line-2 text-[12.5px] font-semibold text-navy hover:bg-tint transition-colors"
                     >
@@ -761,14 +761,14 @@ export default function AdminAiUsagePage() {
                     </p>
                   </div>
                   <div className="lg:col-span-2 flex items-center gap-3">
-                    <button
+                    <button type="button"
                       onClick={saveConfig}
                       disabled={savingCfg}
                       className="h-10 px-5 rounded-lg bg-navy text-white text-[14px] font-semibold hover:bg-navy-dark transition-colors disabled:opacity-50"
                     >
                       {savingCfg ? "Saving..." : "Save settings"}
                     </button>
-                    <button
+                    <button type="button"
                       onClick={() => { setCfgEditing(false); loadConfig(); }}
                       className="h-10 px-5 rounded-lg border border-sutra-line bg-white text-[14px] font-semibold text-sutra-ink-2 hover:bg-tint transition-colors"
                     >

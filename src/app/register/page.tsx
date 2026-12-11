@@ -17,7 +17,7 @@ const ROLES: { value: RegisterRole; label: string }[] = [
 ];
 
 export default function RegisterPage() {
-  const { role, setRole, email, setEmail, phone, setPhone, password, setPassword, error, loading, submit } =
+  const { role, setRole, email, setEmail, phone, setPhone, password, setPassword, error, fieldErrors, setFieldErrors, loading, submit } =
     useRegisterForm();
   const [confirmPassword, setConfirmPassword] = useState("");
   const passwordMismatch = Boolean(confirmPassword && password !== confirmPassword);
@@ -35,6 +35,7 @@ export default function RegisterPage() {
             GET, which would put the password in the URL query string. */}
         <form
           method="post"
+          noValidate
           onSubmit={(e) => {
             if (password !== confirmPassword) {
               e.preventDefault();
@@ -77,12 +78,18 @@ export default function RegisterPage() {
               type="email"
               autoComplete="username"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: "" }));
+              }}
+              error={
+                fieldErrors.email ||
+                (email && !/^[^\s@]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email.trim())
+                  ? "Enter a valid email address"
+                  : undefined)
+              }
               required
             />
-            {email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && (
-              <p className="mt-1 text-[12px] text-red-600">Enter a valid email address</p>
-            )}
           </div>
 
           <div className="mb-4">
@@ -109,12 +116,17 @@ export default function RegisterPage() {
                   const code = phone.startsWith("+") ? phone.split(" ")[0] : "+91";
                   const digits = e.target.value.replace(/\D/g, "");
                   setPhone(digits ? `${code} ${digits}` : "");
+                  if (fieldErrors.phone) setFieldErrors((p) => ({ ...p, phone: "" }));
                 }}
-                className="min-w-0 flex-1 h-11 rounded-lg border border-sutra-line bg-white px-3.5 text-[15px] text-sutra-ink outline-none focus:border-navy"
+                className={`min-w-0 flex-1 h-11 rounded-lg border bg-white px-3.5 text-[15px] text-sutra-ink outline-none ${
+                  fieldErrors.phone ? "border-red-500 focus:border-red-600" : "border-sutra-line focus:border-navy"
+                }`}
               />
             </div>
-            {phone.trim() && !/^\d{7,15}$/.test(phone.replace(/^\+\d+\s*/, "")) && (
-              <p className="mt-1 text-[12px] text-red-600">Enter 7–15 digits (numbers only)</p>
+            {(fieldErrors.phone || (phone.trim() && !/^\d{10,15}$/.test(phone.replace(/^\+\d+\s*/, "")))) && (
+              <p className="mt-1 text-[12px] text-red-600">
+                {fieldErrors.phone || "Enter 10 to 15 digits (numbers only)"}
+              </p>
             )}
           </div>
 
@@ -123,9 +135,15 @@ export default function RegisterPage() {
             name="password"
             autoComplete="new-password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: "" }));
+            }}
             required
           />
+          {fieldErrors.password && (
+            <p className="mt-1 text-[12px] font-medium text-red-600">{fieldErrors.password}</p>
+          )}
           <PasswordStrength value={password} />
 
           <div className="mt-4">

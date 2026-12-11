@@ -196,7 +196,7 @@ export default function AdminPackagesPage() {
         title="Packages"
         subtitle={`${total.toLocaleString()} active plans`}
         actions={
-          <button
+          <button type="button"
             onClick={openCreate}
             className="inline-flex items-center gap-1.5 bg-navy text-white rounded-xl text-[14px] font-semibold px-4 py-2.5 hover:bg-navy-dark transition-colors"
           >
@@ -287,13 +287,13 @@ export default function AdminPackagesPage() {
                       <b className="text-navy font-bold">{p.active_subscriptions ?? 0}</b> active subs
                     </span>
                     <div className="flex gap-2">
-                      <button
+                      <button type="button"
                         onClick={() => openEdit(p)}
                         className="h-8 px-3 rounded-lg border border-sutra-line bg-white text-[12px] font-semibold text-sutra-ink-2 hover:bg-tint transition-colors"
                       >
                         Edit
                       </button>
-                      <button
+                      <button type="button"
                         onClick={() => handleDelete(p)}
                         className="h-8 px-3 rounded-lg border border-sutra-line bg-white text-[12px] font-semibold text-sutra-ink-2 hover:bg-red-50 hover:text-red-700 hover:border-red-300 transition-colors"
                       >
@@ -408,14 +408,14 @@ export default function AdminPackagesPage() {
               </label>
             </div>
             <div className="flex gap-3 mt-5">
-              <button
+              <button type="button"
                 onClick={handleSave}
                 disabled={saving || !form.name.trim()}
                 className="inline-flex items-center bg-navy text-white rounded-xl text-[14px] font-semibold px-5 h-11 hover:bg-navy-dark transition-colors disabled:opacity-50"
               >
                 {saving ? "Saving..." : editing ? "Update" : "Create"}
               </button>
-              <button
+              <button type="button"
                 onClick={() => setModalOpen(false)}
                 className="inline-flex items-center rounded-xl border border-sutra-line bg-white px-5 h-11 text-[14px] font-semibold text-sutra-ink-2 hover:bg-tint transition-colors"
               >

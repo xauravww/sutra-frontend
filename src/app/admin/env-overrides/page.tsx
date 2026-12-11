@@ -123,7 +123,7 @@ export default function AdminEnvOverridesPage() {
               <p className="text-[13px] font-semibold text-navy">
                 {dirtyCount} key(s) pending — applied immediately on save
               </p>
-              <button
+              <button type="button"
                 onClick={save}
                 disabled={saving}
                 className="inline-flex items-center gap-2 rounded-lg bg-navy px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-navy-dark disabled:opacity-50"
@@ -200,7 +200,7 @@ export default function AdminEnvOverridesPage() {
                         )}
                       </div>
                       {entry.overridden && (
-                        <button
+                        <button type="button"
                           onClick={() => clearOverride(entry.key)}
                           disabled={saving}
                           title="Remove override and restore the original environment value"

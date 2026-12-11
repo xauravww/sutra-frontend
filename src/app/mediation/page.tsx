@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/lib/auth-context";
 import TopBar from "@/components/TopBar";
 import AppSidebar from "@/components/AppSidebar";
 import Link from "next/link";
@@ -18,7 +20,11 @@ const readTourSeen = (): boolean => {
   try { return window.localStorage.getItem("sutra:walkthrough-done") === "1"; } catch { return false; }
 };
 
+const ALLOWED_MEDIATION_ROLES = new Set(["legal_practitioner", "admin", "owner"]);
+
 export default function MediationDirectoryPage() {
+  const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const [sessions, setSessions] = useState<MediationSession[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -43,17 +49,39 @@ export default function MediationDirectoryPage() {
   const [smartFilling, setSmartFilling] = useState(false);
   const smartFillRef = useRef<HTMLInputElement>(null);
 
+  const canAccess = !!user && ALLOWED_MEDIATION_ROLES.has(user.role);
+
+  useEffect(() => {
+    if (!authLoading && user && !canAccess) {
+      router.replace(user.role === "judiciary" ? "/cases" : "/workspace");
+    }
+  }, [authLoading, user, canAccess, router]);
+
   const fetchSessions = useCallback(() => {
+    if (!canAccess) return;
     mediation
       .list()
       .then((res) => setSessions(Array.isArray(res.data) ? res.data : []))
       .catch(() => setSessions([]))
       .finally(() => setLoading(false));
-  }, []);
+  }, [canAccess]);
 
   useEffect(() => {
     fetchSessions();
   }, [fetchSessions]);
+
+  // Close Act Info or Delete confirmation on Escape
+  useEffect(() => {
+    if (!showActInfo && !confirmDelete) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (confirmDelete) setConfirmDelete(null);
+        else if (showActInfo) setShowActInfo(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showActInfo, confirmDelete]);
 
   // AUTH-08: one-time guided walkthrough. Completed/dismissed once, it never returns.
   const dismissTour = useCallback(() => {
@@ -141,7 +169,9 @@ export default function MediationDirectoryPage() {
 
   const filtered = sessions.filter((s) => {
     const q = search.toLowerCase();
-    return (
+    if (authLoading || !user || !canAccess) return null;
+
+  return (
       !q ||
       s.title.toLowerCase().includes(q) ||
       s.party_a_name.toLowerCase().includes(q) ||
@@ -192,6 +222,8 @@ export default function MediationDirectoryPage() {
       setCreating(false);
     }
   };
+
+  if (authLoading || !user || !canAccess) return null;
 
   return (
     <div className="h-dvh flex flex-col overflow-hidden">
@@ -283,7 +315,13 @@ export default function MediationDirectoryPage() {
 
         {/* New session form */}
         {showNew && (
-          <div className="bg-white border border-sutra-line rounded-2xl p-4 sm:p-6 mb-6">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleCreate();
+            }}
+            className="bg-white border border-sutra-line rounded-2xl p-4 sm:p-6 mb-6"
+          >
             <h3 className="text-[16px] sm:text-[17px] font-bold text-sutra-ink mb-1.5">Create New Session</h3>
             <p className="text-[12.5px] sm:text-[13px] text-sutra-ink-3 mb-4">
               Everything you enter here can be edited later from the session page, or expanded with more information at any time.
@@ -447,17 +485,18 @@ export default function MediationDirectoryPage() {
             </div>
             {error && <p className="text-[13px] text-red-700 mb-3">{error}</p>}
             <div className="flex gap-3">
-              <Button loading={creating} disabled={sampleLoading} onClick={handleCreate}>
+              <Button type="submit" loading={creating} disabled={sampleLoading}>
                 {creating ? "Creating" : "Create Session"}
               </Button>
               <button
+                type="button"
                 onClick={() => { setShowNew(false); setShowSampleData(false); setExpandedSampleCase(null); setSelectedSampleCase(null); setSampleDocuments([]); }}
                 className="inline-flex items-center justify-center rounded-lg border border-sutra-line bg-white px-5 h-11 text-[14px] sm:text-[15px] font-semibold text-sutra-ink-2 hover:bg-tint transition-colors"
               >
                 Cancel
               </button>
             </div>
-          </div>
+          </form>
         )}
 
         {!showNew && <>
@@ -689,8 +728,16 @@ export default function MediationDirectoryPage() {
 
       {/* Confirm Delete Modal */}
       {confirmDelete && (
-        <div className="fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4" onClick={() => setConfirmDelete(null)}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-[380px] p-5 sm:p-6 animate-in" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4" onClick={() => setConfirmDelete(null)} role="dialog" aria-modal="true" aria-label="Delete Session">
+          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-[380px] p-5 sm:p-6 animate-in" onClick={e => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(null)}
+              aria-label="Close dialog"
+              className="absolute top-3.5 right-3.5 w-8 h-8 rounded-lg grid place-items-center text-sutra-ink-3 hover:bg-tint hover:text-navy transition-colors cursor-pointer"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="w-4 h-4"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>
+            </button>
             <div className="w-12 h-12 rounded-full bg-red-50 border border-red-200 grid place-items-center mx-auto mb-4">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="w-5 h-5 text-red-600">
                 <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
@@ -706,10 +753,10 @@ export default function MediationDirectoryPage() {
               <p className="mt-2 text-[13px] text-sutra-ink-3">This action cannot be undone.</p>
             </div>
             <div className="flex gap-3">
-              <button onClick={() => setConfirmDelete(null)} className="flex-1 inline-flex items-center justify-center rounded-xl border border-sutra-line bg-white px-4 py-2.5 text-[14px] sm:text-[15px] font-semibold text-sutra-ink-2 hover:bg-tint transition-colors cursor-pointer">
+              <button type="button" onClick={() => setConfirmDelete(null)} className="flex-1 inline-flex items-center justify-center rounded-xl border border-sutra-line bg-white px-4 py-2.5 text-[14px] sm:text-[15px] font-semibold text-sutra-ink-2 hover:bg-tint transition-colors cursor-pointer">
                 Cancel
               </button>
-              <button onClick={handleDelete} className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 text-white border-0 px-4 py-2.5 text-[14px] sm:text-[15px] font-semibold hover:bg-red-700 transition-colors cursor-pointer">
+              <button type="button" onClick={handleDelete} className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 text-white border-0 px-4 py-2.5 text-[14px] sm:text-[15px] font-semibold hover:bg-red-700 transition-colors cursor-pointer">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="w-4 h-4">
                   <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
                   <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
@@ -760,6 +807,7 @@ function StatusBadge({ session }: { session: MaybeSession }) {
         : st.tone === "navy"
           ? "bg-navy"
           : "bg-amber-dot";
+
   return (
     <span className={`inline-flex items-center gap-1.5 sm:gap-2.5 text-[12px] sm:text-[15px] font-semibold px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full ${tone}`}>
       <span className={`w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full flex-none ${dot}`} />

@@ -284,7 +284,7 @@ export default function AdminActivityLogsPage() {
                     <td className="px-4 py-3.5 text-[12px] text-sutra-ink-3 whitespace-nowrap">{fmtTime(a.created_at)}</td>
                     <td className="px-4 py-3.5">
                       <div className="flex items-center justify-end">
-                        <button
+                        <button type="button"
                           onClick={() => setViewLog(a)}
                           className="h-8 px-3 rounded-lg border border-navy bg-white text-navy text-[12px] font-bold inline-flex items-center hover:bg-navy hover:text-white transition-colors"
                         >
@@ -312,7 +312,7 @@ export default function AdminActivityLogsPage() {
                 <span className="text-[11px] font-bold text-sutra-ink-3 whitespace-nowrap">LOG #{viewLog.id}</span>
                 <span className="text-[12px] font-semibold px-2.5 py-1 rounded-md bg-tint text-navy whitespace-nowrap">{viewLog.action ?? "—"}</span>
               </div>
-              <button
+              <button type="button"
                 onClick={() => setViewLog(null)}
                 className="h-8 w-8 rounded-lg border border-sutra-line bg-white text-sutra-ink-2 grid place-items-center hover:bg-tint hover:text-sutra-ink transition-colors flex-none"
                 aria-label="Close"

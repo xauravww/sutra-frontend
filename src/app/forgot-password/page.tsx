@@ -7,7 +7,7 @@ import Button from "@/components/ui/Button";
 import { useForgotPasswordForm } from "@/hooks/useForgotPasswordForm";
 
 export default function ForgotPasswordPage() {
-  const { email, setEmail, error, success, loading, submit } = useForgotPasswordForm();
+  const { email, setEmail, error, fieldErrors, setFieldErrors, success, loading, submit } = useForgotPasswordForm();
 
   return (
     <div className="h-dvh overflow-hidden flex flex-col bg-sutra-bg">
@@ -22,6 +22,7 @@ export default function ForgotPasswordPage() {
             on a native/pre-hydration submit. */}
         <form
           method="post"
+          noValidate
           onSubmit={(e) => { e.preventDefault(); submit(); }}
           className="w-full max-w-[380px] rounded-xl border border-sutra-line bg-white p-5 sm:p-7"
         >
@@ -37,7 +38,11 @@ export default function ForgotPasswordPage() {
               type="email"
               autoComplete="username"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: "" }));
+              }}
+              error={fieldErrors.email}
               required
             />
           </div>

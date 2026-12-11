@@ -303,6 +303,15 @@ export default function CaseDetailPage() {
   const [sampleLoading, setSampleLoading] = useState(false);
   const [documentAnalysis, setDocumentAnalysis] = useState<Record<string, DocumentAnalysisState>>({});
   const [analysisChoiceOpen, setAnalysisChoiceOpen] = useState(false);
+
+  useEffect(() => {
+    if (!analysisChoiceOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAnalysisChoiceOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [analysisChoiceOpen]);
   const [relatedCorpusCases, setRelatedCorpusCases] = useState<CorpusSearchHit[]>([]);
   const [authorityCorpusSources, setAuthorityCorpusSources] = useState<CorpusSearchHit[]>([]);
   const [relatedCorpusLoading, setRelatedCorpusLoading] = useState(false);
@@ -1083,7 +1092,11 @@ export default function CaseDetailPage() {
                 onSubmit={async (e) => {
                   e.preventDefault();
                   const next = titleDraft.trim();
-                  if (!next || next === caseData.title) {
+                  if (!next) {
+                    toast("Case title cannot be empty.", "error");
+                    return;
+                  }
+                  if (next === caseData.title) {
                     setEditingTitle(false);
                     return;
                   }
@@ -1092,8 +1105,8 @@ export default function CaseDetailPage() {
                     await judicialCases.updateTitle(caseData.id, next);
                     setCaseData((prev) => (prev ? { ...prev, title: next } : prev));
                     setEditingTitle(false);
-                  } catch {
-                    // ignore
+                  } catch (err) {
+                    toast(err instanceof Error ? err.message : "Failed to rename case.", "error");
                   } finally {
                     setSavingTitle(false);
                   }
@@ -2113,7 +2126,17 @@ export default function CaseDetailPage() {
             className="absolute inset-0 bg-black/40 cursor-default"
           />
           <div className="relative w-full max-w-md rounded-2xl bg-white border border-sutra-line shadow-xl p-5 sm:p-6">
-            <h2 id="analysis-choice-title" className="text-[17px] font-bold text-sutra-ink">Run case analysis</h2>
+            <div className="flex items-start justify-between gap-3">
+              <h2 id="analysis-choice-title" className="text-[17px] font-bold text-sutra-ink">Run case analysis</h2>
+              <button
+                type="button"
+                onClick={() => setAnalysisChoiceOpen(false)}
+                aria-label="Close"
+                className="w-8 h-8 rounded-lg grid place-items-center text-sutra-ink-3 hover:bg-tint hover:text-navy transition-colors cursor-pointer flex-none"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="w-4 h-4"><path d="M18 6 6 18M6 6l12 12" /></svg>
+              </button>
+            </div>
             <p className="text-[13px] text-sutra-ink-3 mt-1.5 mb-4">
               Generates the case sections from the documents you've already analyzed. Documents with summaries are kept as-is: only pending or failed ones are re-analyzed.
             </p>
@@ -3312,8 +3335,16 @@ function CardModal({ open, editing, data, documents, onClose, onSave, saving }: 
     });
   };
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4" role="dialog" aria-modal="true">
       <div
         className="absolute inset-0 bg-black/40 backdrop-blur-[2px] animate-in"
         onClick={onClose}
@@ -3329,6 +3360,7 @@ function CardModal({ open, editing, data, documents, onClose, onSave, saving }: 
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close"
             className="w-8 h-8 rounded-lg grid place-items-center hover:bg-tint transition-colors text-sutra-ink-3"
@@ -3377,6 +3409,7 @@ function CardModal({ open, editing, data, documents, onClose, onSave, saving }: 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {ACTION_TYPES.map((a) => (
                 <button
+                  type="button"
                   key={a.value}
                   onClick={() => setActionType(a.value)}
                   className={`text-left p-3 rounded-xl border-[1.5px] transition-all cursor-pointer ${
@@ -3513,6 +3546,7 @@ function CardModal({ open, editing, data, documents, onClose, onSave, saving }: 
             <div className="flex flex-wrap gap-2">
               {Object.keys(CARD_ICONS).map((name) => (
                 <button
+                  type="button"
                   key={name}
                   onClick={() => setIcon(name)}
                   aria-label={`Icon ${name}`}
@@ -3538,6 +3572,7 @@ function CardModal({ open, editing, data, documents, onClose, onSave, saving }: 
             <div className="flex flex-wrap gap-2">
               {CARD_COLORS.map((c) => (
                 <button
+                  type="button"
                   key={c.value}
                   onClick={() => setColor(c.value)}
                   title={c.label}
@@ -3559,12 +3594,14 @@ function CardModal({ open, editing, data, documents, onClose, onSave, saving }: 
 
         <div className="flex items-center justify-end gap-2.5 px-5 py-4 border-t border-sutra-line flex-none">
           <button
+            type="button"
             onClick={onClose}
             className="px-4 py-2 rounded-lg text-[13px] font-semibold text-sutra-ink border border-sutra-line hover:bg-tint transition-colors"
           >
             Cancel
           </button>
           <button
+            type="button"
             onClick={submit}
             disabled={!valid || saving}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-[13px] font-semibold text-white bg-navy transition-colors hover:bg-navy-dark disabled:opacity-50 disabled:cursor-not-allowed"
