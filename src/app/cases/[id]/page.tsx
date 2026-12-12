@@ -666,6 +666,12 @@ export default function CaseDetailPage() {
     if (rejected > 0) toast(`${rejected} non-PDF file(s) skipped. Only PDF is supported.`, "error");
     if (files.length === 0) return;
 
+    const emptyFiles = files.filter((f) => f.size === 0);
+    if (emptyFiles.length > 0) {
+      toast(`${emptyFiles[0].name} is empty (0 KB) and cannot be uploaded.`, "error");
+      return;
+    }
+
     // Client-side mirror of the server's limits so users get feedback before a
     // doomed multipart request (server is authoritative — see
     // tvsbackend/src/config/uploadLimits.config.ts).

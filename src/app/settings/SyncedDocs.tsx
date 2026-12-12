@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, RefreshCw, Search, Trash2, X } from "lucide-react";
 import { user as userApi, PersonalLibraryDoc } from "@/lib/api";
 
 interface SyncedDocsProps {
@@ -14,6 +15,34 @@ export default function SyncedDocs(_props: SyncedDocsProps) {
   const [search, setSearch] = useState("");
   const [viewerDoc, setViewerDoc] = useState<PersonalLibraryDoc | null>(null);
   const [desktopNoticeDoc, setDesktopNoticeDoc] = useState<PersonalLibraryDoc | null>(null);
+  const [removing, setRemoving] = useState(false);
+
+  useEffect(() => {
+    if (!desktopNoticeDoc && !viewerDoc) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (desktopNoticeDoc && !removing) setDesktopNoticeDoc(null);
+        else if (viewerDoc) setViewerDoc(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [desktopNoticeDoc, viewerDoc, removing]);
+
+  const handleRemoveFromSutra = async () => {
+    if (!desktopNoticeDoc || removing) return;
+    setRemoving(true);
+    setError("");
+    try {
+      await userApi.deletePersonalLibraryDoc(desktopNoticeDoc.id);
+      setDocs((prev) => prev.filter((d) => d.id !== desktopNoticeDoc.id));
+      setDesktopNoticeDoc(null);
+    } catch {
+      setError("Could not remove the synced document. Please try again.");
+    } finally {
+      setRemoving(false);
+    }
+  };
 
   const load = async () => {
     setLoading(true);
@@ -105,19 +134,21 @@ export default function SyncedDocs(_props: SyncedDocsProps) {
       <div className="rounded-xl border border-stone-200 bg-white p-4 space-y-3">
         <div className="flex items-center gap-3">
           <div className="relative flex-1">
+            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search synced documents by filename or content..."
-              className="w-full rounded-lg border border-stone-200 bg-white px-3.5 py-2 text-sm outline-none focus:border-stone-400"
+              className="w-full rounded-lg border border-stone-200 bg-white pl-9 pr-3.5 py-2 text-sm outline-none focus:border-stone-400"
             />
           </div>
           <button
             type="button"
             onClick={() => void load()}
-            className="px-3.5 py-2 text-sm font-medium rounded-lg border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 shrink-0"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-lg border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 shrink-0"
           >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </button>
         </div>
@@ -183,22 +214,46 @@ export default function SyncedDocs(_props: SyncedDocsProps) {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
           role="dialog"
           aria-modal="true"
+          onClick={() => !removing && setDesktopNoticeDoc(null)}
         >
-          <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-xl space-y-4">
-            <h2 className="text-base font-semibold text-stone-900">
-              Delete from Desktop Sync Client
-            </h2>
-            <p className="text-sm text-stone-600 leading-relaxed">
-              <span className="font-medium text-stone-900 break-all">{desktopNoticeDoc.title}</span> is managed by{" "}
-              <span className="font-medium">Sutra Desktop Sync</span>. To avoid sync issues, please delete it from your desktop sync folder or the Sutra Desktop Sync app.
-            </p>
-            <div className="flex justify-end">
+          <div
+            className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="text-base font-semibold text-stone-900">
+                Remove Synced Document
+              </h2>
               <button
                 type="button"
-                onClick={() => setDesktopNoticeDoc(null)}
-                className="px-4 py-2 text-sm font-medium rounded-lg bg-navy text-white hover:opacity-90"
+                onClick={() => !removing && setDesktopNoticeDoc(null)}
+                aria-label="Close"
+                className="p-1 rounded-lg text-stone-400 hover:text-stone-600 hover:bg-stone-100"
               >
-                Got it
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-sm text-stone-600 leading-relaxed">
+              <span className="font-medium text-stone-900 break-all">{desktopNoticeDoc.title}</span> is synced from{" "}
+              <span className="font-medium">Sutra Desktop Sync</span>. You can remove it from Sutra now (useful for orphaned or cloud-only entries). If the file still exists in your local sync folder, it will re-sync unless deleted locally too.
+            </p>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={removing}
+                onClick={() => setDesktopNoticeDoc(null)}
+                className="px-4 py-2 text-sm font-medium rounded-lg border border-stone-200 text-stone-700 hover:bg-stone-50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={removing}
+                onClick={() => void handleRemoveFromSutra()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                {removing ? "Removing..." : "Remove from Sutra"}
               </button>
             </div>
           </div>
@@ -214,7 +269,8 @@ export default function SyncedDocs(_props: SyncedDocsProps) {
                 onClick={() => setViewerDoc(null)}
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-navy hover:underline shrink-0"
               >
-                ← Back
+                <ArrowLeft className="w-4 h-4" />
+                Back
               </button>
               <div className="h-4 w-px bg-stone-200 shrink-0" />
               <h2 className="text-sm font-semibold text-stone-900 truncate">
