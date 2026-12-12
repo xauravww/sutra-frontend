@@ -80,13 +80,13 @@ export default function SyncedDocs(_props: SyncedDocsProps) {
         <p className="text-xs text-stone-600">
           Note: Sutra does not store your original files. Only the extracted text is encrypted and saved for memory reference; your original files remain on your desktop.
         </p>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2">
           {process.env.NEXT_PUBLIC_DESKTOP_SYNC_WIN_URL && (
             <a
               href={process.env.NEXT_PUBLIC_DESKTOP_SYNC_WIN_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 bg-white text-stone-700 hover:bg-stone-100"
+              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] text-xs font-medium rounded-lg border border-stone-200 bg-white text-stone-700 hover:bg-stone-100"
             >
               <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M3 5.5L10.5 4.4V11.5H3V5.5ZM11.5 4.2L21 2.8V11.5H11.5V4.2ZM3 12.5H10.5V19.6L3 18.5V12.5ZM11.5 12.5H21V21.2L11.5 19.8V12.5Z" />
@@ -99,7 +99,7 @@ export default function SyncedDocs(_props: SyncedDocsProps) {
               href={process.env.NEXT_PUBLIC_DESKTOP_SYNC_MAC_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 bg-white text-stone-700 hover:bg-stone-100"
+              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] text-xs font-medium rounded-lg border border-stone-200 bg-white text-stone-700 hover:bg-stone-100"
             >
               <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.78-.96 2.84 1.04.08 2.08-.52 2.72-1.3z" />
@@ -112,7 +112,7 @@ export default function SyncedDocs(_props: SyncedDocsProps) {
               href={process.env.NEXT_PUBLIC_DESKTOP_SYNC_LINUX_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 bg-white text-stone-700 hover:bg-stone-100"
+              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] text-xs font-medium rounded-lg border border-stone-200 bg-white text-stone-700 hover:bg-stone-100"
             >
               <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -140,13 +140,23 @@ export default function SyncedDocs(_props: SyncedDocsProps) {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search synced documents by filename or content..."
-              className="w-full rounded-lg border border-stone-200 bg-white pl-9 pr-3.5 py-2 text-sm outline-none focus:border-stone-400"
+              className="w-full rounded-lg border border-stone-200 bg-white pl-9 pr-9 py-2 min-h-[44px] text-sm outline-none focus:border-stone-400"
             />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-stone-400 hover:text-stone-600 hover:bg-stone-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
           <button
             type="button"
             onClick={() => void load()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-lg border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 shrink-0"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] text-sm font-medium rounded-lg border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 shrink-0"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
             Refresh
@@ -172,13 +182,13 @@ export default function SyncedDocs(_props: SyncedDocsProps) {
             {filtered.map((doc) => (
               <div
                 key={doc.id}
-                className="py-3 flex items-center justify-between gap-4"
+                className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
               >
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-semibold text-stone-900 truncate">
                     {doc.title}
                   </div>
-                  <div className="text-xs text-stone-500 mt-0.5 flex items-center gap-2">
+                  <div className="text-xs text-stone-500 mt-0.5 flex flex-wrap items-center gap-2">
                     <span>Synced file · {doc.created_at ? new Date(doc.created_at).toLocaleString() : ""}</span>
                     {doc.content.startsWith("[Synced Desktop File]") && (
                       <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-medium">
@@ -191,14 +201,14 @@ export default function SyncedDocs(_props: SyncedDocsProps) {
                   <button
                     type="button"
                     onClick={() => setViewerDoc(doc)}
-                    className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-navy/30 text-navy hover:bg-stone-50"
+                    className="px-3.5 py-2 min-h-[44px] text-xs font-semibold rounded-lg border border-navy/30 text-navy hover:bg-stone-50"
                   >
                     Open
                   </button>
                   <button
                     type="button"
                     onClick={() => setDesktopNoticeDoc(doc)}
-                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-50"
+                    className="px-3 py-2 min-h-[44px] text-xs font-medium rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-50"
                   >
                     Remove
                   </button>
